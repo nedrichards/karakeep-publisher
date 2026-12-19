@@ -16,6 +16,8 @@ services:
       - secrets:/secrets:ro
       - ./inside.py:/inside.py:ro
       - ../fixtures/account.json:/account.json:ro
+      - ../fixtures:/fixtures:ro
+      - ../measure_scan.py:/measure_scan.py:ro
   prepare:
     image: ${SMOKE_IMAGE:?local image or candidate digest required}
     pull_policy: never

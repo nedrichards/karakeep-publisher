@@ -97,6 +97,7 @@ def smoke():
     assert calls.count("/api/v1/bookmarks") == 6
     assert {p.name for p in OUTPUT.iterdir()} == {"index.html", "feed.xml", "feed.json"}
     assert json.loads((OUTPUT / "feed.json").read_bytes())["items"]
+    subprocess.run(["python", "/measure_scan.py"], timeout=180, check=True)
     rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
     print("Publisher child peak RSS (KiB)", rss)
     assert rss < 256 * 1024
