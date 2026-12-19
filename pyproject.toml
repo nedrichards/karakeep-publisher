@@ -24,7 +24,7 @@ Repository = "https://github.com/nedrichards/karakeep-publisher"
 karakeep-publisher = "karakeep_publisher.cli:main"
 
 [dependency-groups]
-dev = ["mypy==1.20.2", "pytest==9.2.0", "PyYAML==6.0.3"]
+dev = ["mypy==1.20.2", "pytest==9.2.0", "PyYAML==6.0.5"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
