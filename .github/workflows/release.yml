@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: ghcr-release
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/nedrichards/karakeep-publisher
+jobs:
+  validate:
+    if: github.repository == 'nedrichards/karakeep-publisher' && github.ref_protected
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: tag
+        run: python3 scripts/release.py validate
+  test:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+  candidate:
+    needs: [validate, test]
+    runs-on: ubuntu-24.04
+    environment: ghcr
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 45
+    outputs:
+      digest: ${{ steps.index.outputs.digest }}
+      amd64: ${{ steps.index.outputs.amd64 }}
+      arm64: ${{ steps.index.outputs.arm64 }}
+      tag: ${{ steps.index.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static
+          docker buildx create --use --driver docker-container
+          docker buildx inspect --bootstrap
+      - name: Authenticate
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - id: index
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          tag="candidate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker buildx build --platform linux/amd64,linux/arm64 --pull --push \
+            --provenance=mode=max --sbom=true --metadata-file index.json \
+            --build-arg "VERSION=$VERSION" --build-arg "REVISION=$GITHUB_SHA" \
+            -t "$IMAGE:$tag" .
+          export DIGEST
+          DIGEST=$(jq -er '."containerimage.digest"' index.json)
+          python3 scripts/release.py inspect
+          printf 'digest=%s\ntag=%s\n' "$DIGEST" "$tag" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: [validate, candidate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static
+          scripts/get-ci-tool.sh trivy
+      - env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Smoke, inventory and scan the exact platform manifest
+        env:
+          ARCH: ${{ matrix.arch }}
+          DIGEST: ${{ needs.candidate.outputs[matrix.arch] }}
+          INDEX: ${{ needs.candidate.outputs.digest }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          ref="$IMAGE@$DIGEST"
+          export DOCKER_DEFAULT_PLATFORM="linux/$ARCH"
+          docker pull "$ref"
+          test "$(docker image inspect --format '{{.Architecture}}' "$ref")" = "$ARCH"
+          docker run --rm "$ref" --version | grep -F "$VERSION"
+          python3 tests/container/smoke.py "$ref"
+          mkdir release-evidence
+          cd release-evidence
+          printf '%s@%s\n%s\n' "$IMAGE" "$INDEX" "$ref" > digests.txt
+          docker run --rm --entrypoint dpkg-query "$ref" -W > debian-packages.txt
+          "$RUNNER_TEMP/trivy" image --image-src docker --format spdx-json -o "$ARCH.spdx.json" "$ref"
+          jq -e '.packages | length > 0' "$ARCH.spdx.json"
+          "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --pkg-types os,library --format json --output report.json "$ref"
+          jq -e 'any(.Results[]; .Class=="os-pkgs") and any(.Results[]; .Class=="lang-pkgs" and .Type=="python-pkg")' report.json
+          "$RUNNER_TEMP/trivy" convert --format table report.json
+          jq -e '[.Results[].Vulnerabilities[]? | select(.Severity=="HIGH" or .Severity=="CRITICAL") | select((.FixedVersion // "")!="")] | length==0' report.json
+          sha256sum digests.txt debian-packages.txt "$ARCH.spdx.json" report.json > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: release-${{ matrix.arch }}
+          path: release-evidence/
+          if-no-files-found: error
+  attest:
+    needs: [candidate, verify]
+    runs-on: ubuntu-24.04
+    environment: ghcr
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ needs.candidate.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+  promote:
+    needs: [validate, candidate, attest]
+    runs-on: ubuntu-24.04
+    environment: ghcr
+    permissions:
+      contents: read
+      packages: write
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          CANDIDATE: ${{ needs.candidate.outputs.tag }}
+          DIGEST: ${{ needs.candidate.outputs.digest }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          gh attestation verify "oci://$IMAGE@$DIGEST" -R "$GITHUB_REPOSITORY"
+          python3 scripts/release.py promote

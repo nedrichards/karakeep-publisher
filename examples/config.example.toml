@@ -1,0 +1,39 @@
+# Blueprint only: lead must implement strict config matching these keys.
+[karakeep]
+base_url = "http://karakeep:3000"
+allow_insecure_local_http = true # only isolated trusted Docker network
+api_key_file = "/secrets/karakeep-api-key"
+exclusion_list_id = "REPLACE_WITH_PRIVATE_MANUAL_EXCLUSION_LIST_ID"
+exclusion_tag_id = "REPLACE_WITH_PRIVATE_TAG_ID"
+exclusion_tag_name = "private"
+page_size = 100
+
+[feed]
+title = "Ned's bookmarks"
+description = "Interesting things I've been reading"
+base_url = "https://bookmarks.nedrichards.com/"
+max_items = 50
+include_scraped_description = false
+
+[publication]
+enabled = false # all historical and future links eligible after review and enabling
+new_bookmark_delay_seconds = 3600 # delay additions only, never withdrawals
+interval_seconds = 900
+stale_after_seconds = 3600
+state_directory = "/data"
+
+[privacy]
+# All safety checks always on. Optional constraints, never general bypasses.
+allowed_hosts = [] # empty means strict public-looking DNS syntax policy
+deny_hosts = []
+# Per-host functional query keys; default empty, tracking-only keys removed.
+[privacy.allowed_query_keys]
+
+[transport]
+type = "rsync"
+host = "100.64.0.20" # illustrative, replace
+port = 22
+user = "bookmark-publisher"
+ssh_key_file = "/secrets/id_ed25519"
+known_hosts_file = "/secrets/known_hosts"
+# remote destination fixed ./ beneath rrsync restricted directory

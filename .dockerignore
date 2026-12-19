@@ -1,0 +1,9 @@
+**
+!LICENSE
+!THIRD-PARTY-NOTICES.md
+!requirements.txt
+!build.txt
+!pyproject.toml
+!src
+!src/karakeep_publisher
+!src/karakeep_publisher/*.py

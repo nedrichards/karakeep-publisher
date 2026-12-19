@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[build-system]
+requires = ["uv_build==0.9.20"]
+build-backend = "uv_build"
+
+[project]
+name = "karakeep-publisher"
+version = "1.0.0"
+description = "Opt-out static bookmark publisher for Karakeep"
+requires-python = ">=3.13"
+license = "GPL-3.0-only"
+license-files = ["LICENSE", "THIRD-PARTY-NOTICES.md"]
+classifiers = [
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: POSIX :: Linux",
+]
+dependencies = ["httpx==0.28.1", "tldextract==5.4.0"]
+
+[project.urls]
+Repository = "https://github.com/nedrichards/karakeep-publisher"
+
+[project.scripts]
+karakeep-publisher = "karakeep_publisher.cli:main"
+
+[dependency-groups]
+dev = ["mypy==1.20.2", "pytest==9.2.0", "PyYAML==6.0.3"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["unit: isolated tests", "integration: disposable local services", "container: runs a locally built image"]
+addopts = "--strict-markers"
+
+[tool.ruff]
+target-version = "py313"
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["src"]
+
+[tool.coverage.run]
+branch = true
+source = ["karakeep_publisher"]
+
+[tool.coverage.report]
+show_missing = true

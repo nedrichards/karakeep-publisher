@@ -1,0 +1,2 @@
+# Illustrative only. Replace source IP, executable path and key; test installed rrsync.
+from="100.64.0.10",restrict,command="/usr/bin/rrsync -wo -no-del -munge /srv/www/bookmarks" ssh-ed25519 REPLACE_PUBLIC_KEY

@@ -1,0 +1,11 @@
+{
+  "/api/v1/lists":{"lists":[{"id":"hidden","name":"CANARY_LIST","parentId":null,"icon":"x","type":"manual","public":false,"hasCollaborators":false,"userRole":"owner"}]},
+  "/api/v1/tags/secret":{"id":"secret","name":"private","numBookmarks":0,"numBookmarksByAttachedType":{}},
+  "/api/v1/bookmarks":{"bookmarks":[{
+    "id":"CANARY_ID","createdAt":"2020-01-01T00:00:00Z","modifiedAt":null,"title":"CANARY_PERSONAL","archived":true,"favourited":false,
+    "taggingStatus":null,"summarizationStatus":null,"embeddingStatus":null,"note":"CANARY_NOTE","summary":"CANARY_SUMMARY","userId":"CANARY_USER",
+    "tags":[{"id":"other","name":"CANARY_TAG","attachedBy":"human"}],"assets":[{"id":"CANARY_ASSET","assetType":"screenshot"}],
+    "highlights":["CANARY_HIGHLIGHT"],"content":{"type":"link","url":"https://example.com/story","title":"Story","description":"CANARY_DESCRIPTION","fullPageArchiveAssetId":"CANARY_ARCHIVE"}
+  }],"nextCursor":null},
+  "/api/v1/lists/hidden/bookmarks":{"bookmarks":[],"nextCursor":null}
+}

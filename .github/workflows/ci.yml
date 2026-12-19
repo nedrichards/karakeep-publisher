@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: CI
+on:
+  pull_request:
+  push:
+    branches: ['**']
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.9'
+          enable-cache: false
+      - name: Check workflows and prepare local integration
+        run: |
+          scripts/get-ci-tool.sh actionlint
+          "$RUNNER_TEMP/actionlint"
+          sudo apt-get update
+          sudo apt-get install -y apache2-bin openssh-server openssh-client rsync
+          sudo install -d -m 0755 /run/sshd
+      - name: Check lockfiles, lint, build, install and test the wheel
+        run: |
+          uv lock --check
+          uv export --frozen --no-dev --no-emit-project -o requirements.txt
+          git diff --exit-code -- requirements.txt
+          uv export --frozen --no-emit-project -o audit.txt
+          uv sync --frozen --no-install-project --python 3.13
+          source .venv/bin/activate
+          uv pip install --require-hashes -r build.txt -r lint.txt -r coverage.txt
+          ruff check .
+          ruff format --check .
+          mypy src
+          uv build --no-build-isolation
+          uv pip install --no-deps dist/*.whl
+          uv pip check
+          karakeep-publisher --version
+          python -m coverage run -m pytest tests/unit tests/integration tests/container
+          python -m coverage report
+      - uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
+        with:
+          inputs: audit.txt build.txt lint.txt
+  image:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and exercise a disposable Compose project
+        run: |
+          docker build --pull -t karakeep-publisher:dev .
+          docker run --rm karakeep-publisher:dev --help
+          python3 tests/container/smoke.py karakeep-publisher:dev

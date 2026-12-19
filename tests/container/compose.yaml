@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-3.0-only
+services:
+  publisher:
+    image: ${SMOKE_IMAGE:?local image or candidate digest required}
+    pull_policy: never
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    mem_limit: 256m
+    cpus: 0.5
+    volumes:
+      - state:/data
+      - config:/config:ro
+      - secrets:/secrets:ro
+      - ./inside.py:/inside.py:ro
+      - ../fixtures/account.json:/account.json:ro
+  prepare:
+    image: ${SMOKE_IMAGE:?local image or candidate digest required}
+    pull_policy: never
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - config:/config
+      - secrets:/secrets
+      - ./inside.py:/inside.py:ro
+    entrypoint: ["python", "/inside.py", "prepare"]
+volumes:
+  state: {}
+  config: {}
+  secrets: {}

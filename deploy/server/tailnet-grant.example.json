@@ -1,0 +1,5 @@
+{
+  "grants": [
+    {"src":["tag:nas"],"dst":["tag:webserver"],"ip":["tcp:22"]}
+  ]
+}

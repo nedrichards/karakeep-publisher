@@ -1,0 +1,39 @@
+# TEMPLATE ONLY. Supply actual reviewed digest and paths; do not start as-is.
+services:
+  publisher:
+    image: "ghcr.io/nedrichards/karakeep-publisher:REPLACE_RELEASE"
+    user: "10001:10001"
+    command: ["--config", "/config/config.toml", "run"]
+    restart: "no" # only switch to unless-stopped after deliberate enable
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    volumes:
+      - "./config.toml:/config/config.toml:ro"
+      - "./secrets:/secrets:ro"
+      - "./data:/data:rw"
+    environment:
+      TZ: UTC
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+    mem_limit: 256m
+    cpus: 0.5
+    stop_grace_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "karakeep-publisher", "--config", "/config/config.toml", "health"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    networks: [karakeep, egress]
+networks:
+  karakeep:
+    external: true
+    name: REPLACE_KARAKEEP_NETWORK
+  egress: {}
