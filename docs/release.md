@@ -47,7 +47,7 @@ The Python 3.13 slim trixie OCI index pin comes from [Docker Official Images met
 
 ## Protected release procedure
 
-The repository's Release workflow is currently disabled. Re-enabling it, creating release tags and writing to GHCR require separate maintainer authorisation. Source-only CI is authorised and does not require production credentials.
+The repository's Release workflow is currently disabled. The maintainer conditionally authorised image publication and deployment once all release gates pass. The [release preflight](release-preflight.md) records unresolved security and delivery gates; no risk acceptance is implied. Bookmark publication remains explicitly disabled pending historical review and private deployment configuration. Source-only CI is authorised and does not require production credentials.
 
 1. Enable secret scanning and push protection. Protect main with reviews and mandatory CI. Restrict creation, update and deletion of v* tags to release maintainers, review workflows and require approval on the ghcr environment for protected tags. Use read-only default permissions. Configure GHCR package linkage to this repository and enable attestations. Allow only reviewed action commits. Check runner availability including ubuntu-24.04-arm.
 2. Reconcile the package version, CLI version, Dockerfile defaults, changelog and migration notes. Only a protected stable vX.Y.Z tag at a commit reachable from main starts release gates. No prerelease or PR promotion. Keep a single monotonically increasing series across releases. GitHub concurrency serializes release jobs and can replace pending runs, so wait for each release.
