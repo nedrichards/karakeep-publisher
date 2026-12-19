@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 [build-system]
-requires = ["uv_build==0.9.20"]
+requires = ["uv_build==0.13.16"]
 build-backend = "uv_build"
 
 [project]
