@@ -54,7 +54,7 @@ def daemon(argv, port):
                     time.sleep(0.05)
             else:
                 pytest.fail("local service startup timeout")
-            yield
+            yield process
         finally:
             process.terminate()
             try:
@@ -259,7 +259,7 @@ StrictModes no
         pin.write_text(f"[127.0.0.1]:{port} " + (tmp_path / f"{key}.pub").read_text())
 
     run(binary, "-f", config, "-t")
-    with daemon([binary, "-D", "-e", "-f", config], port):
+    with daemon([binary, "-D", "-e", "-f", config], port) as listener:
         trust("other")
         with pytest.raises(TransportError):
             transport.send(target, stage, hashes())
@@ -313,10 +313,15 @@ StrictModes no
         with pytest.raises(TransportError, match="timeout"):
             transport._execute(argv, stage, timeout=2)
         assert (leaf / "feed.xml").read_text() == "feed.xml"
-        for _ in range(50):
-            if not list(leaf.glob(".feed.xml.*")):
+        # Killing the client is asynchronous at the remote end. Wait for this
+        # disposable listener's sessions and temporary replacement to drain.
+        children = Path(f"/proc/{listener.pid}/task/{listener.pid}/children")
+        for _ in range(100):
+            if not children.read_text().strip() and not list(leaf.glob(".feed.xml.*")):
                 break
             time.sleep(0.1)
+        else:
+            pytest.fail("interrupted fixture receiver did not finish cleanup")
         # Capture the first failing process, without issuing a second transfer.
         # Only this synthetic fixture may expose subprocess diagnostics.
         process = subprocess.Popen
