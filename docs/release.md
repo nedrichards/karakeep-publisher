@@ -16,8 +16,8 @@ uv pip check
 karakeep-publisher --version
 python -m coverage run -m pytest tests/unit tests/integration tests/container
 python -m coverage report
-python -m coverage json -o /tmp/karakeep-coverage.json
-python scripts/check_coverage.py /tmp/karakeep-coverage.json
+python -m coverage json -o .coverage.json
+python scripts/check_coverage.py .coverage.json
 actionlint
 ```
 
