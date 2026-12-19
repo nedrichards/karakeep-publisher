@@ -47,6 +47,11 @@ directory="/tmp/out"
 
 def smoke():
     status = Path("/proc/self/status").read_text().splitlines()
+    patch_status = json.loads(
+        Path("/usr/share/karakeep-publisher/debian-patch-status.json").read_text()
+    )
+    assert patch_status["codename"] == "trixie" and patch_status["pending_changes"] == 0
+    assert not patch_status["held_packages"]
     assert sys.version_info[:2] == (3, 13)
     assert metadata("karakeep-publisher")["License-Expression"] == "GPL-3.0-only"
     assert find_spec("pip") is None and find_spec("uv_build") is None

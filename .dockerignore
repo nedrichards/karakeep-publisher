@@ -7,3 +7,5 @@
 !src
 !src/karakeep_publisher
 !src/karakeep_publisher/*.py
+!scripts
+!scripts/check_debian.py

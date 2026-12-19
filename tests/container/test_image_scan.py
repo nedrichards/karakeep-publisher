@@ -5,12 +5,14 @@ import hashlib
 import json
 import runpy
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 pytestmark = pytest.mark.container
-scan = runpy.run_path("scripts/scan_image.py")["scan"]
+script = runpy.run_path("scripts/scan_image.py")
+scan = script["scan"]
 
 
 @pytest.mark.parametrize(
@@ -23,6 +25,9 @@ scan = runpy.run_path("scripts/scan_image.py")["scan"]
         "missing-python",
         "empty",
         "scanner-failure",
+        "patch-pending",
+        "patch-held",
+        "patch-sources",
     ],
 )
 def test_image_scan(tmp_path, monkeypatch, case):
@@ -31,6 +36,7 @@ def test_image_scan(tmp_path, monkeypatch, case):
     calls = []
     monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
     finding = {"Severity": "HIGH", "FixedVersion": "2.0" if case == "fixable" else ""}
+    finding["VulnerabilityID"] = "CVE-2026-60002"
 
     def run(argv, *, text, timeout):
         assert text and timeout == 600
@@ -38,6 +44,22 @@ def test_image_scan(tmp_path, monkeypatch, case):
         if argv[:3] == ("docker", "image", "inspect"):
             return json.dumps([{"Id": image_id, "Architecture": "arm64"}])
         if argv[0] == "docker":
+            if argv[-1] == "/usr/share/karakeep-publisher/debian-patch-status.json":
+                assert argv[-2] == image_id
+                status = {
+                    "codename": "trixie",
+                    "version_id": "13",
+                    "pending_changes": 0,
+                    "held_packages": [],
+                    "suites": ["trixie", "trixie-security"],
+                }
+                if case == "patch-pending":
+                    status["pending_changes"] = 1
+                elif case == "patch-held":
+                    status["held_packages"] = ["package"]
+                elif case == "patch-sources":
+                    status["suites"] = ["trixie"]
+                return json.dumps(status)
             assert argv == (
                 "docker",
                 "run",
@@ -76,6 +98,11 @@ def test_image_scan(tmp_path, monkeypatch, case):
         return ""
 
     monkeypatch.setattr(subprocess, "check_output", run)
+    if case.startswith("patch-"):
+        with pytest.raises(SystemExit, match="Debian stable package refresh"):
+            scan("local:tested", output)
+        assert len(calls) == 3
+        return
     if case == "scanner-failure":
         with pytest.raises(subprocess.CalledProcessError):
             scan("local:tested", output)
@@ -89,6 +116,30 @@ def test_image_scan(tmp_path, monkeypatch, case):
     for line in (output / "SHA256SUMS").read_text().splitlines():
         checksum, name = line.split("  ")
         assert hashlib.sha256((output / name).read_bytes()).hexdigest() == checksum
-    assert len(calls) == 5
+    assert len(calls) == 6
     with pytest.raises(FileExistsError):
         scan("local:tested", output)
+
+
+def test_acceptance_is_scoped_and_expires():
+    acceptance = json.loads(script["ACCEPTANCE"].read_text())
+    finding = {
+        "Severity": "CRITICAL",
+        "FixedVersion": "",
+        "VulnerabilityID": "CVE-2026-60002",
+    }
+    report = [{"Class": "os-pkgs", "Vulnerabilities": [finding]}]
+    assert not script["blocking"](report, acceptance, date(2026, 12, 19))
+    for fault in ("fixed", "python", "new-cve"):
+        item = dict(finding)
+        row = {"Class": "os-pkgs", "Vulnerabilities": [item]}
+        if fault == "fixed":
+            item["FixedVersion"] = "patched"
+        elif fault == "python":
+            row["Class"] = "lang-pkgs"
+        else:
+            item["VulnerabilityID"] = "CVE-unreviewed"
+        assert script["blocking"]([row], acceptance, date(2026, 12, 19)) == [item]
+    for day in (date(2026, 12, 18), date(2027, 1, 19)):
+        with pytest.raises(SystemExit):
+            script["blocking"](report, acceptance, day)

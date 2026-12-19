@@ -6,7 +6,35 @@ import json
 import os
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
+
+ACCEPTANCE = (
+    Path(__file__).resolve().parents[1] / "docs/debian-stable-risk-acceptance.json"
+)
+
+
+def blocking(results, acceptance, today):
+    if (
+        acceptance.get("distribution") != "debian"
+        or acceptance.get("version_id") != "13"
+        or acceptance.get("codename") != "trixie"
+        or not acceptance.get("owner")
+        or not acceptance.get("reason")
+        or not acceptance["approved_on"] <= today.isoformat() <= acceptance["review_by"]
+    ):
+        raise SystemExit("Debian stable risk acceptance requires review")
+    return [
+        v
+        for result in results
+        for v in result.get("Vulnerabilities", [])
+        if v.get("Severity") in {"HIGH", "CRITICAL"}
+        and (
+            v.get("FixedVersion")
+            or result.get("Class") != "os-pkgs"
+            or v.get("VulnerabilityID") not in acceptance["cves"]
+        )
+    ]
 
 
 def scan(image, output):
@@ -29,6 +57,30 @@ def scan(image, output):
             image_id,
             "-W",
         )
+    )
+    patch_status = json.loads(
+        run(
+            "docker",
+            "run",
+            "--rm",
+            "--network",
+            "none",
+            "--entrypoint",
+            "cat",
+            image_id,
+            "/usr/share/karakeep-publisher/debian-patch-status.json",
+        )
+    )
+    if (
+        patch_status.get("codename") != "trixie"
+        or patch_status.get("version_id") != "13"
+        or patch_status.get("pending_changes") != 0
+        or patch_status.get("held_packages") != []
+        or not {"trixie", "trixie-security"} <= set(patch_status.get("suites", []))
+    ):
+        raise SystemExit("missing verified Debian stable package refresh")
+    (output / "debian-patch-status.json").write_text(
+        json.dumps(patch_status, indent=2) + "\n"
     )
     scanner = str(Path(os.environ["RUNNER_TEMP"]) / "trivy")
     base = [scanner, "image", "--timeout", "5m", "--image-src", "docker"]
@@ -81,13 +133,20 @@ def scan(image, output):
     ):
         raise SystemExit("incomplete image inventory")
     findings = [v for r in results for v in r.get("Vulnerabilities", [])]
-    blocked = [
-        v
-        for v in findings
-        if v.get("Severity") in {"HIGH", "CRITICAL"} and v.get("FixedVersion")
-    ]
+    acceptance = json.loads(ACCEPTANCE.read_text())
+    blocked = blocking(results, acceptance, datetime.now(UTC).date())
+    (output / "debian-risk-acceptance.json").write_text(
+        json.dumps(acceptance, indent=2) + "\n"
+    )
+    files = sorted(path for path in output.iterdir() if path.name != "SHA256SUMS")
+    (output / "SHA256SUMS").write_text(
+        "".join(
+            f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
+            for path in files
+        )
+    )
     print(
-        f"Scanned {metadata['Architecture']} {image_id}: {len(findings)} findings, {len(blocked)} fixable HIGH/CRITICAL"
+        f"Scanned {metadata['Architecture']} {image_id}: {len(findings)} findings, {len(blocked)} blocking HIGH/CRITICAL"
     )
     if blocked:
         raise SystemExit("image vulnerability gate failed; review the scan report")

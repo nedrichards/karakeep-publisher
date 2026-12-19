@@ -1,0 +1,15 @@
+{
+  "owner": "Nick Richards",
+  "approved_on": "2026-12-19",
+  "review_by": "2027-01-18",
+  "distribution": "debian",
+  "version_id": "13",
+  "codename": "trixie",
+  "reason": "The maintainer accepts unresolved Debian stable OS findings when the image has all available stable and security package updates, matching the receiving server's maintained Debian stable policy. Full inventories remain visible. Fixable findings and Python/application findings are not covered.",
+  "cves": [
+    "CVE-2026-60002", "CVE-2026-106553", "CVE-2026-106555", "CVE-2026-106583", "CVE-2026-59999", "CVE-2026-60000",
+    "CVE-2026-119373", "CVE-2026-119374", "CVE-2026-119379", "CVE-2026-119586", "CVE-2026-154739", "CVE-2026-154740",
+    "CVE-2026-76642", "CVE-2026-78408", "CVE-2026-78409", "CVE-2026-78410", "CVE-2026-91094", "CVE-2026-54369",
+    "CVE-2026-137717", "CVE-2025-69720", "CVE-2026-16742", "CVE-2026-9538"
+  ]
+}

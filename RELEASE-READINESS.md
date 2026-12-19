@@ -4,6 +4,8 @@
 
 ## Hosted verification
 
+The maintainer now accepts unresolved Debian stable OS findings provided every available stable/security package update is installed. The [dated record](docs/debian-stable-risk-acceptance.json) and [updated preflight](docs/release-preflight.md) define the scope and review date. The release build now performs a full upgrade and must prove no held packages or pending changes on both architectures. Those new build/release gates remain to be executed; bookmark publication is still disabled.
+
 The [subsequent release preflight](docs/release-preflight.md) verified both final-run artifact checksum sets and found 60 HIGH and one CRITICAL OS package finding per architecture among the 283 reports. No risk exceptions have been approved. The maintainer's conditional release/deployment permission does not satisfy these open gates; private deployment configuration and historical privacy review are also outstanding. Bookmark publication must remain disabled.
 
 The public [source repository](https://github.com/nedrichards/karakeep-publisher) contains the reviewed source, synthetic fixtures and GPL-3.0-only licence metadata. See [public source review](docs/public-source-review.md). GitHub secret scanning and push protection are enabled, private vulnerability reporting is enabled, and default Actions credentials are read-only with PR approval disabled. Gitleaks found no secrets in the full source history. No production credentials are configured for these checks.

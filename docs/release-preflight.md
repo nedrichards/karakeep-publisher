@@ -1,6 +1,12 @@
 # Release preflight — 19 December 2026
 
-**Hold image release and deployment. Keep bookmark publication disabled.** The maintainer conditionally authorised publication and deployment once everything is green and fixed. That condition is not met. The maintainer has no deployment aliases or private configuration yet and has not completed the full-history and exclusion-control review.
+**Image release is authorised after the stable-package and release gates pass. Keep bookmark publication disabled.** The maintainer explicitly accepts unresolved Debian stable OS findings if all available stable/security package updates are installed, matching the receiving server's Debian stable policy. Private deployment configuration and the full-history/exclusion-control review remain outstanding.
+
+## Accepted Debian stable policy
+
+The [dated acceptance record](debian-stable-risk-acceptance.json) names Nick Richards as owner, records the compatibility reason and lists the 22 HIGH/CRITICAL CVEs from the reviewed inventory below. Review is due by 18 January 2027. This covers only unresolved OS findings in a fully updated Debian 13 trixie image. Available fixes, unreviewed HIGH/CRITICAL CVEs and Python/application findings remain blocking. Complete reports remain visible; there is no scanner ignore file.
+
+Debian confirms [trixie 13.8 is the current stable release](https://www.debian.org/releases/). The Dockerfile now uses the latest verified Python 3.13 slim trixie index, refreshes signed stable/security indexes with download failures treated as errors, upgrades all installed packages, installs the runtime tools and checks for held packages or any remaining simulated upgrade changes. The resulting UTC patch-status JSON is included in image evidence. Actual native build results must pass before tagging a release.
 
 ## What green CI establishes
 
@@ -17,7 +23,7 @@ Downloaded both image evidence artifacts and independently verified every file a
 | UNKNOWN | 11 |
 | Total | 283 |
 
-None has a `FixedVersion` in these reports. The 61 HIGH/CRITICAL package findings represent 22 unique CVE IDs; shared source packages account for repeated findings across binary packages. No exception, applicability dismissal or risk acceptance is recorded.
+None has a `FixedVersion` in these original reports. The 61 HIGH/CRITICAL package findings represent 22 unique CVE IDs; shared source packages account for repeated findings across binary packages. The maintainer subsequently accepted these OS findings under the stable-package condition above. They are not reclassified as fixed or dismissed as inapplicable.
 
 ## Required security review
 
@@ -35,7 +41,7 @@ None has a `FixedVersion` in these reports. The 61 HIGH/CRITICAL package finding
 
 The installed OpenSSH client is `1:10.0p1-7+deb13u4`. The [Debian tracker for CVE-2026-60002](https://security-tracker.debian.org/tracker/CVE-2026-60002) currently lists that trixie version as vulnerable and `1:10.4p1-1` as the fixed version in unstable. Debian labels it a minor issue with no DSA for trixie. The [upstream release notes](https://www.openssh.org/releasenotes.html) document the maintained releases. Vendor priority and scanner severity differ; neither establishes applicability to this application. This client is used by the publisher, so the finding requires explicit review rather than an automatic exclusion.
 
-Resolve relevant runtime package findings with a reviewed, maintained package strategy, repeat the complete native test/scan matrix and review the remaining findings individually. Any deferred risk must follow the specification's CVE, reason, owner and expiry requirements. The maintainer's conditional permission does not waive those requirements.
+Repeat the complete native test/scan matrix after the full stable-package refresh. The dated acceptance supplies the CVEs, reason, owner and review date required by the specification. It does not cover missing stable/security updates or findings outside its scope.
 
 ## Remaining delivery gates
 
