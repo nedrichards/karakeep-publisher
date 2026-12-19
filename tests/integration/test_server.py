@@ -317,21 +317,21 @@ StrictModes no
             if not list(leaf.glob(".feed.xml.*")):
                 break
             time.sleep(0.1)
-        try:
-            transport.send(target, stage, hashes())
-        except TransportError:
-            # Only this synthetic fixture may expose subprocess diagnostics.
-            # Production transport deliberately suppresses untrusted stderr.
-            diagnostic = subprocess.run(
-                transport._argv(target, False),
-                cwd=stage,
-                check=False,
-                capture_output=True,
-                timeout=15,
-                env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
-            )
-            pytest.fail(
-                f"fixture retry failed; diagnostic exit {diagnostic.returncode}: "
-                + diagnostic.stderr.decode(errors="replace")
-            )
+        # Capture the first failing process, without issuing a second transfer.
+        # Only this synthetic fixture may expose subprocess diagnostics.
+        process = subprocess.Popen
+        with (tmp_path / "retry-stderr").open("w+b") as diagnostic:
+
+            class FixtureProcess(process):
+                def __init__(self, *args, **kwargs):
+                    kwargs["stderr"] = diagnostic
+                    super().__init__(*args, **kwargs)
+
+            with monkeypatch.context() as patch:
+                patch.setattr(subprocess, "Popen", FixtureProcess)
+                try:
+                    transport.send(target, stage, hashes())
+                except TransportError:
+                    diagnostic.seek(0)
+                    pytest.fail(diagnostic.read().decode(errors="replace"))
         assert (leaf / "feed.xml").read_bytes() == (stage / "feed.xml").read_bytes()
