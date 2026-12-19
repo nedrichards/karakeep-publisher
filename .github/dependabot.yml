@@ -4,14 +4,24 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
   - package-ecosystem: uv
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
   - package-ecosystem: pip
     directory: "/"
     schedule:
       interval: weekly
+    # uv owns pyproject.toml and runtime dependencies. pip only owns Ruff,
+    # which is independently hash-locked in lint.in/lint.txt.
+    allow:
+      - dependency-name: ruff
   - package-ecosystem: docker
     directory: "/"
     schedule:
