@@ -48,7 +48,9 @@ jobs:
           uv pip check
           karakeep-publisher --version
           python -m coverage run -m pytest tests/unit tests/integration tests/container
-          python -m coverage report
+      - name: Report branch coverage, including failed test runs
+        if: always()
+        run: .venv/bin/python -m coverage report
       - uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266 # v1.1.0
         with:
           inputs: audit.txt build.txt lint.txt
