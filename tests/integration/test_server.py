@@ -325,6 +325,7 @@ StrictModes no
             diagnostic = subprocess.run(
                 transport._argv(target, False),
                 cwd=stage,
+                check=False,
                 capture_output=True,
                 timeout=15,
                 env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
