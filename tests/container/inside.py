@@ -9,6 +9,8 @@ import subprocess
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from importlib.metadata import metadata
+from importlib.util import find_spec
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -45,6 +47,10 @@ directory="/tmp/out"
 
 def smoke():
     status = Path("/proc/self/status").read_text().splitlines()
+    assert sys.version_info[:2] == (3, 13)
+    assert metadata("karakeep-publisher")["License-Expression"] == "GPL-3.0-only"
+    assert find_spec("pip") is None and find_spec("uv_build") is None
+    assert not list(Path(sys.base_prefix).glob("lib/python*/ensurepip/_bundled/*.whl"))
     assert os.getuid() == os.getgid() == 10001
     assert any(line.split() == ["NoNewPrivs:", "1"] for line in status)
     assert all(

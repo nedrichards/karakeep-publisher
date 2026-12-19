@@ -65,6 +65,7 @@ jobs:
           inputs: audit.txt build.txt lint.txt
   image:
     strategy:
+      fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
@@ -92,6 +93,7 @@ jobs:
           if-no-files-found: error
   podman:
     strategy:
+      fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}

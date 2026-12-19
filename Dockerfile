@@ -29,7 +29,9 @@ RUN apt-get update \
 RUN --mount=type=bind,from=builder,source=/wheelhouse,target=/wheelhouse \
     python -m pip install --no-index --no-cache-dir --find-links=/wheelhouse --require-hashes -r /wheelhouse/requirements.txt \
  && python -m pip install --no-cache-dir --no-index --no-deps /wheelhouse/karakeep_publisher-*.whl \
- && python -m pip check
+ && python -m pip check \
+ && python -m pip uninstall --yes pip \
+ && python -c "import ensurepip, pathlib, shutil; shutil.rmtree(pathlib.Path(ensurepip.__file__).parent / '_bundled')"
 ENV HOME=/tmp TZ=UTC PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER 10001:10001
 ENTRYPOINT ["karakeep-publisher"]
