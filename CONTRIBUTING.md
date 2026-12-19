@@ -23,4 +23,6 @@ python scripts/check_branches.py tests/unit tests/container tests/integration/te
 
 This supplementary trace pairs each explicit if/for/nonconstant while header with entry into its body or fallthrough. It measures source decisions in the main process. It does not count subexpressions, exception edges, comprehensions or child processes. Keep the standard coverage.py branch report in CI. Never count a filtered test as passing.
 
+Dependabot groups uv-managed Python updates and Actions updates weekly. Its pip updater is limited to the separate Ruff tool lock. Regenerate `requirements.txt` from `uv.lock` when runtime packages change; keep the build backend pin aligned across `pyproject.toml`, `build.in` and `build.txt`. Run the documented hash-generation commands for both tool locks and review their changes together.
+
 Before proposing a release, update the [readiness report](RELEASE-READINESS.md). Review adversarial cases, dependency changes, the API contract, rollback, platform inventories and all open blockers. Do not publish through a PR.

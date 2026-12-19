@@ -4,6 +4,7 @@
 import re
 import runpy
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -85,6 +86,22 @@ def test_compose_hardening():
         ]
         assert not any("docker.sock" in v for v in service["volumes"])
         assert any(":/secrets:ro" in v for v in service["volumes"])
+
+
+def test_dependency_update_boundaries():
+    project = tomllib.loads(Path("pyproject.toml").read_text())
+    updates = yaml.safe_load(Path(".github/dependabot.yml").read_text())["updates"]
+    pip = next(item for item in updates if item["package-ecosystem"] == "pip")
+    assert pip["allow"] == [{"dependency-name": "ruff"}]
+    for item in updates:
+        assert item["schedule"]["interval"] == "weekly"
+        if item["package-ecosystem"] in {"uv", "github-actions"}:
+            assert any(group["patterns"] == ["*"] for group in item["groups"].values())
+    backend = project["build-system"]["requires"][0].replace("_", "-")
+    assert Path("build.in").read_text().strip() == backend
+    for source in ("build", "lint"):
+        pin = Path(f"{source}.in").read_text().strip()
+        assert pin + " \\" in Path(f"{source}.txt").read_text()
 
 
 @pytest.mark.parametrize("existing", ["1.0.0", "2.0.0", "0.9.9"])
