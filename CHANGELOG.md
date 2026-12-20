@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 — 20 December 2026
+
+The bookmarks page now groups links by weekday and date in a railway departures layout. It adapts to small screens and dark mode without scripts or external assets.
 
 The page, RSS and JSON Feed use the Karakeep save time for public bookmarks, in UTC to the second. The next publish refreshes all three files with the existing item IDs. Keep the existing SQLite state. No schema migration is required. JSON Feed leaves the body empty when there is no distinct enabled description. RSS and HTML omit empty or repeated descriptions.
 
