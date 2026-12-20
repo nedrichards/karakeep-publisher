@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+The page, RSS and JSON Feed use the Karakeep save time for public bookmarks, in UTC to the second. The next publish refreshes all three files with the existing item IDs. Keep the existing SQLite state. No schema migration is required. JSON Feed leaves the body empty when there is no distinct enabled description. RSS and HTML omit empty or repeated descriptions.
+
 ## 1.0.0 — 19 December 2026
 
 Initial opt-out exporter, three static formats, reviewed historical preview, SQLite identity and retry state, local and restricted rsync delivery, scheduler, operator templates and release gates. New installations start with empty schema 2 state. The internal v1 migration requires a private backup. Publication defaults to disabled.

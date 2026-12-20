@@ -14,6 +14,7 @@ from .state import digest, iso
 
 ATOM = "http://www.w3.org/2005/Atom"
 VERSION = "https://jsonfeed.org/version/1.1"
+FORMAT_VERSION = 2
 ET.register_namespace("atom", ATOM)
 
 
@@ -22,8 +23,8 @@ def _item(link: PublicLink) -> dict[str, str]:
         "id": "urn:uuid:" + link.public_id,
         "url": link.url,
         "title": link.title,
-        "content_text": link.description or link.title,
-        "date_published": iso(link.published_at),
+        "content_text": link.description or "",
+        "date_published": iso(link.saved_at),
     }
 
 
@@ -42,7 +43,7 @@ def semantic(feed: Feed, links: list[PublicLink]) -> str:
     return digest(
         json.dumps(
             [
-                1,
+                FORMAT_VERSION,
                 asdict(feed),
                 [_item(x) | {"description": x.description} for x in links],
             ],
@@ -74,7 +75,7 @@ def _rss(feed: Feed, links: list[PublicLink], built: datetime) -> bytes:
             "urn:uuid:" + link.public_id
         )
         ET.SubElement(item, "pubDate").text = format_datetime(
-            link.published_at, usegmt=True
+            link.saved_at, usegmt=True
         )
         if link.description:
             ET.SubElement(item, "description").text = escape(link.description)
@@ -90,7 +91,7 @@ def _html(feed: Feed, links: list[PublicLink]) -> bytes:
         desc = f"<p>{escape(x.description)}</p>" if x.description else ""
         body.append(
             f'<li id="b-{x.public_id}"><a href="{escape(x.url)}" rel="noopener noreferrer">{escape(x.title)}</a> '
-            f'<time datetime="{iso(x.published_at)}">{x.published_at:%d %b %Y}</time>{desc}</li>'
+            f'<time datetime="{iso(x.saved_at)}">{x.saved_at:%d %b %Y}</time>{desc}</li>'
         )
     content = "\n".join(body)
     return f"""<!doctype html>
@@ -203,7 +204,7 @@ def validate(
             and node.findtext("link") == x.url
             and node.findtext("guid") == "urn:uuid:" + x.public_id
             and node.find("guid[@isPermaLink='false']") is not None
-            and node.findtext("pubDate") == format_datetime(x.published_at, usegmt=True)
+            and node.findtext("pubDate") == format_datetime(x.saved_at, usegmt=True)
         )
         _check(
             node.findtext("description")
@@ -222,7 +223,7 @@ def validate(
     )
     _check(
         [a["datetime"] for a in attrs.get("time", [])]
-        == [iso(x.published_at) for x in links]
+        == [iso(x.saved_at) for x in links]
     )
 
 
