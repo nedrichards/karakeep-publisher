@@ -4,17 +4,18 @@
 import json
 import xml.etree.ElementTree as ET
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime
 from email.utils import format_datetime
 from html import escape
 from html.parser import HTMLParser
+from itertools import groupby
 
 from .models import FILES, MAX_FILE, Feed, PublicLink, StateError
 from .state import digest, iso
 
 ATOM = "http://www.w3.org/2005/Atom"
 VERSION = "https://jsonfeed.org/version/1.1"
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 ET.register_namespace("atom", ATOM)
 
 
@@ -83,17 +84,135 @@ def _rss(feed: Feed, links: list[PublicLink], built: datetime) -> bytes:
     return encoded
 
 
+_STYLE = """
+:root {
+  color-scheme: light dark;
+  --paper: #ffda29;
+  --ink: #121310;
+  --visited: #71462d;
+  --hover: #00358b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #141513;
+    --ink: #ffdc39;
+    --visited: #c3b186;
+    --hover: white;
+  }
+}
+body {
+  margin: auto;
+  max-width: 62rem;
+  padding: 1.875rem 5%;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.125rem/1.4 Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+h1, h2, p, ol { margin: 0; padding: 0 }
+h1 {
+  font: 900 clamp(2rem, 9.2vw, 6.375rem)/1.12 Arial, sans-serif;
+  letter-spacing: -.076em;
+  margin-bottom: .625rem;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-bottom: 1.375rem;
+  padding: .75rem 1rem;
+  color: var(--paper);
+  background: var(--ink);
+  font: bold 1.0625rem/1.25 Arial, sans-serif;
+}
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem }
+a { color: inherit; text-underline-offset: .19em }
+a:focus-visible { outline: 3px solid; outline-offset: 2px }
+nav a:hover { text-decoration-thickness: 3px }
+section {
+  display: grid;
+  grid-template-columns: max(21%, 12rem) 1fr;
+  border-top: 4px solid;
+}
+h2 { padding: .8125rem 0; font-size: 2rem; letter-spacing: -.05em; line-height: 1.2 }
+small { display: block; font: normal 1.125rem Arial, sans-serif; letter-spacing: normal }
+ol { list-style: none }
+li + li { border-top: 1px solid }
+li a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem 0;
+  font: bold clamp(1.25rem, 2.55vw, 1.75rem)/1.16 Arial, sans-serif;
+  letter-spacing: -.035em;
+  text-decoration: none;
+}
+li a:visited { color: var(--visited) }
+li a:hover, li a:focus-visible { color: var(--hover); text-decoration: underline }
+li a::after {
+  content: "";
+  flex: none;
+  width: .78em;
+  height: .78em;
+  background: currentColor;
+  clip-path: polygon(0 39%,61% 39%,35% 13%,50% 0,100% 50%,50% 100%,35% 87%,61% 61%,0 61%);
+  transform: rotate(-45deg);
+}
+li p { padding: 0 2rem 1rem 0 }
+time { display: none }
+@media (max-width: 46.25rem) {
+  body { padding-top: 1rem }
+  header { padding: .5rem .625rem; font-size: .9375rem; margin-bottom: 1rem }
+  section { display: block }
+  h2 { padding: .75rem 0 0; font-size: 1rem; letter-spacing: normal }
+  small { display: inline; font-size: 1rem }
+}
+"""
+_WEEKDAYS = (
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+)
+_MONTHS = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+]
+
+
 def _html(feed: Feed, links: list[PublicLink]) -> bytes:
     title = escape(feed.title)
     base = escape(feed.base_url)
     body = []
-    for x in links:
-        desc = f"<p>{escape(x.description)}</p>" if x.description else ""
+    for day, entries in groupby(links, key=lambda x: x.saved_at.astimezone(UTC).date()):
+        date = f"{day.day:02} {_MONTHS[day.month - 1]} {day.year:04}"
         body.append(
-            f'<li id="b-{x.public_id}"><a href="{escape(x.url)}" rel="noopener noreferrer">{escape(x.title)}</a> '
-            f'<time datetime="{iso(x.saved_at)}">{x.saved_at:%d %b %Y}</time>{desc}</li>'
+            f"<section><h2>{_WEEKDAYS[day.weekday()]} <small>{date}</small></h2>"
+            '<ol role="list">'
         )
-    content = "\n".join(body)
+        for x in entries:
+            desc = f"<p>{escape(x.description)}</p>" if x.description else ""
+            body.append(
+                f'<li id="b-{x.public_id}"><a href="{escape(x.url)}" rel="noopener noreferrer">{escape(x.title)}</a>'
+                f'<time datetime="{iso(x.saved_at)}">{date}</time>{desc}</li>'
+            )
+        body.append("</ol></section>")
+    content = "\n".join(body) or "<p>No bookmarks yet.</p>"
     return f"""<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -101,15 +220,11 @@ def _html(feed: Feed, links: list[PublicLink]) -> bytes:
 <title>{title}</title>
 <link rel="alternate" type="application/rss+xml" href="{base}feed.xml" title="RSS">
 <link rel="alternate" type="application/feed+json" href="{base}feed.json" title="JSON Feed">
-<style>
-:root {{color-scheme:light dark;font:112%/1.55 system-ui,sans-serif}}
-body {{max-width:40rem;margin:3rem auto;padding:0 1rem;overflow-wrap:anywhere}}
-nav a {{margin-right:1em}} li {{margin:1.4rem 0}} ol {{padding-left:1.5em}}
-time {{display:block;font-size:.85em}} li p {{margin:.25rem 0}}
-a {{text-underline-offset:.18em}} a:focus-visible {{outline:solid 2px}}
-</style></head><body><main><h1>{title}</h1><p>{escape(feed.description)}</p>
+<style>{_STYLE}</style></head><body><main><h1>{title}</h1>
+<header><p>{escape(feed.description)}</p>
 <nav aria-label="Subscribe"><a href="{base}feed.xml">RSS</a><a href="{base}feed.json">JSON Feed</a></nav>
-<ol>{content}</ol></main></body></html>
+</header>
+{content}</main></body></html>
 """.encode()
 
 
@@ -136,6 +251,10 @@ class _Page(HTMLParser):
                 "body",
                 "main",
                 "h1",
+                "header",
+                "section",
+                "h2",
+                "small",
                 "p",
                 "nav",
                 "a",
@@ -157,6 +276,7 @@ class _Page(HTMLParser):
                     "href",
                     "title",
                     "aria-label",
+                    "role",
                     "id",
                     "datetime",
                 ]
