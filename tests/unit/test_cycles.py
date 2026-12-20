@@ -25,6 +25,7 @@ from karakeep_publisher.models import (
     Karakeep,
     Local,
     Publication,
+    PublicLink,
     Selection,
     StateError,
     TransportError,
@@ -446,3 +447,30 @@ def test_orphan_symlink_never_opened(setup):
 
     with pytest.raises(ConfigError):
         app.publish(c, lambda: LATER)
+
+
+def test_departures_group_by_utc_save_day():
+    feed = Feed("Reading", "Links", "https://example.org/")
+    assert b"No bookmarks yet." in render.render(feed, [], NOW)["index.html"]
+    links = [
+        PublicLink(
+            str(UUID(int=i + 1)),
+            f"https://example.org/{i}",
+            f"Link {i}",
+            None if i else "<note>",
+            saved,
+        )
+        for i, saved in enumerate([LATER, NOW + timedelta(hours=23), NOW])
+    ]
+    page = render.render(feed, links, LATER)["index.html"].decode()
+    assert page.count("<section>") == 2
+    assert "<h2>Thursday <small>02 Jan 2025</small></h2>" in page
+    assert page.count("<h2>Wednesday <small>01 Jan 2025</small></h2>") == 1
+    assert (
+        page.index("Link 0")
+        < page.index("Wednesday")
+        < page.index("Link 1")
+        < page.index("Link 2")
+    )
+    assert page.count("<time ") == 3
+    assert page.count("<p>") == 2 and "<p>&lt;note&gt;</p>" in page
