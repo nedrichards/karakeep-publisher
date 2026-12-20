@@ -1,12 +1,12 @@
 # Release preflight — 19 December 2026
 
-**Image release is authorised after the stable-package and release gates pass. Keep bookmark publication disabled.** The maintainer explicitly accepts unresolved Debian stable OS findings if all available stable/security package updates are installed, matching the receiving server's Debian stable policy. Private deployment configuration and the full-history/exclusion-control review remain outstanding.
+**Image release is authorised after the stable-package and release gates pass.** The maintainer explicitly accepts unresolved Debian stable OS findings if all available stable/security package updates are installed, matching the receiving server's Debian stable policy. The operator's sign-off and the verified first manual publication are recorded in [release readiness](../RELEASE-READINESS.md#operator-acceptance).
 
 ## Accepted Debian stable policy
 
 The [dated acceptance record](debian-stable-risk-acceptance.json) names Nick Richards as owner, records the compatibility reason and lists the 22 HIGH/CRITICAL CVEs from the reviewed inventory below. Review is due by 18 January 2027. This covers only unresolved OS findings in a fully updated Debian 13 trixie image. Available fixes, unreviewed HIGH/CRITICAL CVEs and Python/application findings remain blocking. Complete reports remain visible; there is no scanner ignore file.
 
-Debian confirms [trixie 13.8 is the current stable release](https://www.debian.org/releases/). The Dockerfile now uses the latest verified Python 3.13 slim trixie index, refreshes signed stable/security indexes with download failures treated as errors, upgrades all installed packages, installs the runtime tools and checks for held packages or any remaining simulated upgrade changes. The resulting UTC patch-status JSON is included in image evidence. Actual native build results must pass before tagging a release.
+Debian confirms [trixie 13.8 is the current stable release](https://www.debian.org/releases/). The Dockerfile now uses the latest verified Python 3.13 slim trixie index, refreshes signed stable/security indexes with download failures treated as errors, upgrades all installed packages, installs the runtime tools and checks for held packages or any remaining simulated upgrade changes. The resulting UTC patch-status JSON is included in image evidence. The protected 1.0.0 release passed these checks on both exact native platform manifests; see [release readiness](../RELEASE-READINESS.md) for immutable digests and evidence.
 
 ## What green CI establishes
 
@@ -45,9 +45,8 @@ Repeat the complete native test/scan matrix after the full stable-package refres
 
 ## Remaining delivery gates
 
-- Configure and verify main/tag protection and the reviewed release environment. The Release workflow remains disabled and no GHCR writes or release tags were made in this preflight.
-- Exercise the exact multi-platform candidate, BuildKit SBOM/provenance, GitHub attestation verification, digest-preserving promotion and anonymous pulls after the release gates pass.
-- Obtain deployment targets, private configuration, dedicated credentials and independently verified SSH host fingerprints. Verify DSM/CPU compatibility, API version, private controls, networking, server isolation and HTTPS with publication disabled.
-- Complete the full historical privacy review before deliberately enabling bookmark publication. The maintainer explicitly requested that it remain disabled for now. Main-blog changes remain separate.
+- Complete: main/tag protection, approved release environment, exact multi-platform candidate tests and scans, BuildKit SBOM/provenance, signed GitHub attestation verification and digest-preserving promotion passed in [release run 50547531018](https://github.com/nedrichards/karakeep-publisher/actions/runs/50547531018). Independent anonymous registry checks verified both manifests and release tags. The operator confirmed the pinned image pulls and starts on the NAS.
+- Complete: operator review of the existing bookmark history. The live API and marker checks are described in [release readiness](../RELEASE-READINESS.md#operator-acceptance).
+- The operator verified the configured NAS and receiver by dry run and one manual publication. Scheduling and main-blog discovery remain separate.
 
-No actual Karakeep account, NAS or public deployment server was contacted. No production state, configuration or secrets were uploaded.
+The automated preflight used synthetic data. No production state, configuration or secrets were uploaded.

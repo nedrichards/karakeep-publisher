@@ -61,4 +61,4 @@ docker buildx imagetools inspect "$ref"
 gh attestation verify "oci://$ref" -R nedrichards/karakeep-publisher
 ```
 
-Attestation establishes provenance. The separate privacy, deployment and recovery gates still apply. No real package or attestation is asserted.
+Attestation establishes provenance. The separate privacy, deployment and recovery gates still apply. [Release readiness](../RELEASE-READINESS.md) records the protected 1.0.0 package, signed attestation, exact digests and first deployment checks.

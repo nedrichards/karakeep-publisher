@@ -107,7 +107,7 @@ def execute(args: argparse.Namespace) -> None:
             elif args.format != "summary":
                 private_stdout()
             print(
-                "Private preview. New UUIDs and publication dates are provisional.",
+                "Private preview. New UUIDs are provisional.",
                 file=sys.stderr,
                 flush=True,
             )

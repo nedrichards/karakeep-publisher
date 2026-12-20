@@ -82,7 +82,9 @@ def test_lifecycle_window_and_delay(setup):
     assert not list(data.iterdir())
     assert app.publish(c, lambda: NOW)["transferred"]
     (original,) = read(out)
-    assert original["date_published"] == "2025-01-01T00:00:00Z"
+    assert original["date_published"] == state.iso(OLD)
+    with state.database(c) as db:
+        assert state.identities(db)[FIRST.id][1] == NOW
     snapshot = files(out)
     assert not app.publish(c, lambda: LATER)["transferred"]
     assert state.status(c, LATER)["healthy"]
@@ -122,6 +124,8 @@ def test_full_history(setup):
 
 def test_format_contract(setup):
     c, links, _, _out = setup
+    saved = datetime.fromisoformat("2020-02-03T04:05:06.987654+02:00")
+    links[:] = [replace(FIRST, created_at=saved)]
     proposal = app.plan(
         c, None, Selection(links, {}), NOW, make_id=lambda: UUID(int=1, version=4)
     )
@@ -130,17 +134,15 @@ def test_format_contract(setup):
     assert all(b"CANARY" not in x for x in bundle.values())
     root = ET.fromstring(bundle["feed.xml"])
     item = root.find("./channel/item")
-    assert (
-        root.findtext("./channel/lastBuildDate")
-        == item.findtext("pubDate")
-        == "Wed, 01 Jan 2025 00:00:00 GMT"
-    )
+    assert root.findtext("./channel/lastBuildDate") == "Wed, 01 Jan 2025 00:00:00 GMT"
+    assert item.findtext("pubDate") == "Mon, 03 Feb 2020 02:05:06 GMT"
     j = json.loads(bundle["feed.json"])
     (record,) = j["items"]
     assert record["id"] == item.findtext("guid") and item.find("guid").attrib == {
         "isPermaLink": "false"
     }
     assert record["title"] == unescape(item.findtext("title")) == FIRST.title
+    assert record["date_published"] == "2020-02-03T02:05:06Z"
     assert (
         record["content_text"]
         == unescape(item.findtext("description"))
@@ -148,6 +150,7 @@ def test_format_contract(setup):
     )
     assert item.findtext("description").startswith("&lt;")
     html = bundle["index.html"].decode()
+    assert '<time datetime="2020-02-03T02:05:06Z">03 Feb 2020</time>' in html
     assert "a=x&amp;b=y" in html and "<script" not in html and "<img" not in html
     assert 'rel="noopener noreferrer"' in html and 'lang="en-GB"' in html
     for file, old, new in [
@@ -162,6 +165,17 @@ def test_format_contract(setup):
                 proposal.links,
                 NOW,
             )
+
+
+@pytest.mark.parametrize("description", [None, FIRST.title])
+def test_title_is_not_repeated_as_content(setup, description):
+    c, links, _, out = setup
+    links[:] = [replace(FIRST, description=description)]
+    app.publish(c, lambda: NOW)
+    (item,) = read(out)
+    assert item["title"] == FIRST.title
+    assert item["content_text"] == ""
+    assert ET.parse(out / "feed.xml").find("./channel/item/description") is None
 
 
 @pytest.mark.parametrize(

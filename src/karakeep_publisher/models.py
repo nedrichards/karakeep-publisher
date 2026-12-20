@@ -119,4 +119,4 @@ class PublicLink:
     url: str
     title: str
     description: str | None
-    published_at: datetime
+    saved_at: datetime

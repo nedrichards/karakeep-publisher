@@ -4,6 +4,8 @@ Save a link in Karakeep and it can appear on your public bookmark page and in tw
 
 **Enabling this opens your entire history to publication.** The newest 50 eligible links appear by default. Older links can return when newer ones disappear. New saves ordinarily wait an hour. Imported history may already be old enough. Archives and favourites follow exactly the same rules.
 
+Public bookmarks include their Karakeep save date in the page and both feeds. Mark a bookmark private to withhold the link and its date together. Scraped descriptions are optional.
+
 No filter can reliably recognise a private document, a sensitive title or a personalised URL. Review your history first. Leave publishing disabled if you cannot reliably maintain both controls. Readers and archives can keep copies after you withdraw a link.
 
 ## Keep a bookmark private
@@ -58,6 +60,6 @@ A scheduled container reads Karakeep and sends three static files to an independ
 
 The [specifications](docs/specifications/README.md) retain the original requirements, threat model, state contract, deployment constraints, build guidance and acceptance checklist. The adjacent [architecture](docs/architecture.md), [security](docs/security.md), [operations](docs/operations.md) and [release](docs/release.md) guides explain how the implemented project meets those requirements and record remaining checks.
 
-See [release readiness](RELEASE-READINESS.md) before installing. This directory contains source and deployment templates. No hosted image or working site is assumed.
+The public 1.0.0 container supports AMD64 and ARM64. Use the verified digest in [release readiness](RELEASE-READINESS.md) and follow the [Synology setup guide](deploy/synology/README.md). Keep publication disabled until setup and the full privacy review are complete. No working site is assumed.
 
 [Contributing](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [GPL-3.0-only](LICENSE)
