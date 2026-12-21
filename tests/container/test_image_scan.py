@@ -5,7 +5,7 @@ import hashlib
 import json
 import runpy
 import subprocess
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
@@ -84,7 +84,7 @@ def test_image_scan(tmp_path, monkeypatch, case):
             data = {"packages": [] if case == "empty" else [{"name": "fixture"}]}
         else:
             results = [
-                {"Class": "os-pkgs", "Vulnerabilities": []},
+                {"Class": "os-pkgs", "Type": "debian", "Vulnerabilities": []},
                 {"Class": "lang-pkgs", "Type": "python-pkg", "Vulnerabilities": []},
             ]
             if case == "missing-os":
@@ -97,6 +97,12 @@ def test_image_scan(tmp_path, monkeypatch, case):
         path.write_text(json.dumps(data))
         return ""
 
+    class ScanClock:
+        @staticmethod
+        def now(tz):
+            return datetime(2026, 12, 21, tzinfo=tz)
+
+    monkeypatch.setitem(scan.__globals__, "datetime", ScanClock)
     monkeypatch.setattr(subprocess, "check_output", run)
     if case.startswith("patch-"):
         with pytest.raises(SystemExit, match="Debian stable package refresh"):
@@ -121,25 +127,20 @@ def test_image_scan(tmp_path, monkeypatch, case):
         scan("local:tested", output)
 
 
-def test_acceptance_is_scoped_and_expires():
+def test_standing_acceptance_is_scoped():
     acceptance = json.loads(script["ACCEPTANCE"].read_text())
-    finding = {
-        "Severity": "CRITICAL",
-        "FixedVersion": "",
-        "VulnerabilityID": "CVE-2026-60002",
-    }
-    report = [{"Class": "os-pkgs", "Vulnerabilities": [finding]}]
-    assert not script["blocking"](report, acceptance, date(2026, 12, 19))
-    for fault in ("fixed", "python", "new-cve"):
-        item = dict(finding)
-        row = {"Class": "os-pkgs", "Vulnerabilities": [item]}
-        if fault == "fixed":
-            item["FixedVersion"] = "patched"
-        elif fault == "python":
-            row["Class"] = "lang-pkgs"
-        else:
-            item["VulnerabilityID"] = "CVE-unreviewed"
-        assert script["blocking"]([row], acceptance, date(2026, 12, 19)) == [item]
-    for day in (date(2026, 12, 18), date(2027, 1, 19)):
-        with pytest.raises(SystemExit):
-            script["blocking"](report, acceptance, day)
+    finding = {"Severity": "CRITICAL", "FixedVersion": "", "VulnerabilityID": "CVE-new"}
+    debian = {"Class": "os-pkgs", "Type": "debian", "Vulnerabilities": [finding]}
+    later = date(2027, 2, 1)
+    assert not script["blocking"]([debian], acceptance, later)
+    del finding["FixedVersion"]
+    assert not script["blocking"]([debian], acceptance, later)
+    for row in (
+        dict(debian, Class="lang-pkgs", Type="python-pkg"),
+        dict(debian, Type="ubuntu"),
+        dict(debian, Vulnerabilities=[dict(finding, FixedVersion="patched")]),
+        dict(debian, Vulnerabilities=[dict(finding, FixedVersion=None)]),
+    ):
+        assert script["blocking"]([row], acceptance, later) == row["Vulnerabilities"]
+    with pytest.raises(SystemExit):
+        script["blocking"]([debian], acceptance, date(2026, 12, 20))

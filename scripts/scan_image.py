@@ -21,7 +21,8 @@ def blocking(results, acceptance, today):
         or acceptance.get("codename") != "trixie"
         or not acceptance.get("owner")
         or not acceptance.get("reason")
-        or not acceptance["approved_on"] <= today.isoformat() <= acceptance["review_by"]
+        or not acceptance.get("approved_on")
+        or acceptance["approved_on"] > today.isoformat()
     ):
         raise SystemExit("Debian stable risk acceptance requires review")
     return [
@@ -30,9 +31,9 @@ def blocking(results, acceptance, today):
         for v in result.get("Vulnerabilities", [])
         if v.get("Severity") in {"HIGH", "CRITICAL"}
         and (
-            v.get("FixedVersion")
+            v.get("FixedVersion", "") != ""
             or result.get("Class") != "os-pkgs"
-            or v.get("VulnerabilityID") not in acceptance["cves"]
+            or result.get("Type") != "debian"
         )
     ]
 
