@@ -2,11 +2,17 @@
 
 Use a private Linux checkout and synthetic accounts only. Read [AGENTS.md](AGENTS.md) and the [specification index](docs/specifications/README.md) first. Keep code GPL-3.0-only, add the SPDX identifier and accompany behavioural changes with failing regression cases. Never contribute private configuration, raw API dumps, release credentials, SQLite data or logs.
 
-Use [the locked install](README.md#try-it-offline) in a clean Python 3.13 environment. Fedora Toolbx is suitable for Python work. See [build and release](docs/release.md) for tool versions, hash regeneration, the coverage run, security audit, Docker and Podman commands. Rebuild and reinstall the wheel with `uv pip install --reinstall --no-deps dist/*.whl` after changes. To test source directly during development use `PYTHONPATH=src python -m pytest tests/unit`.
+## Run tests locally
 
-Run the following with the installed wheel from the project root
+Use a clean Linux checkout with Python 3.13 and uv 0.13.9. Build and install the wheel before running the suite:
 
 ```sh
+uv lock --check
+uv sync --frozen --no-install-project --python 3.13
+. .venv/bin/activate
+uv pip install --require-hashes -r build.txt -r lint.txt
+uv build --no-build-isolation
+uv pip install --reinstall --no-deps dist/*.whl
 ruff check .
 ruff format --check .
 mypy src
@@ -15,7 +21,7 @@ python -m pytest -q tests/integration
 python tests/measure_scan.py
 ```
 
-The unit marker includes the synthetic CLI walkthrough, malicious responses and crash injections. The container marker checks release definitions and scripts. The actual image gate requires the separate Docker smoke command. Integration needs the disposable [server harness](deploy/server/README.md). Missing prerequisites are failures. Do not run the service harness on production hosts. A focused offline subset when loopback is unavailable is
+Use `PYTHONPATH=src python -m pytest tests/unit` for quick source tests. The container marker checks release definitions and scripts. To exercise a built Docker image, run `python3 tests/container/smoke.py karakeep-publisher:dev`. The [loopback tests](tests/integration/test_server.py) require a non-root test user, Apache, OpenSSH, rsync and rrsync on a disposable Linux runner. See [CI](.github/workflows/ci.yml) for the automated setup, image matrix and coverage gates. Missing prerequisites are failures. The supplementary offline subset runs without listeners:
 
 ```sh
 python scripts/check_branches.py tests/unit tests/container tests/integration/test_pipes.py tests/integration/test_server.py::test_apache_configtest

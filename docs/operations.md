@@ -1,26 +1,54 @@
-# Operator checklist
+# Operating the publisher
 
-## Before the first public transfer
+## Run unattended
 
-- Confirm the supported API version and account boundary. Assume a broad key. Create a private, manual, owned, unshared **Do not publish** list and a **private** tag. Record their exact IDs, plus the exact tag name. Keep a non-link text marker with the tag if unused tags disappear. A tag is a convention and conveys no access control. Use direct list membership. Do not rely on sublists.
-- Inspect **all history** in Karakeep including archived, imported and favourited items. Mark every sensitive link with either exclusion. Review duplicates, shortlinks, document paths, titles, amendments, optional descriptions and allowed query keys. Keep unsafe originals excluded even if saving a separate clean URL. Do not enable if this workflow cannot reliably protect your data.
-- Complete [server isolation](../deploy/server/README.md), host fingerprint verification, Tailscale grant and route review and [DSM setup](../deploy/synology/README.md). Verify an ordinary restricted OpenSSH key, no reverse access, distinct weblog rsync root, exact Apache vhost and handler isolation, DNS A/AAAA or CNAME, certificate, renewal and HTTPS redirect. Check the existing blog's cookies and CORS trust.
-- With publication disabled run offline and online doctor, dry-run probe, summary, recent generation and full private JSON review. Check totals, holds, tag/list visibility and a test exclusion. A small window can refill from anywhere in the collection. Ensure future saves can be marked before the delay expires. Deliberately enable only after reviewing all this.
-- Verify the first actual transfer before scheduling. Fetch /, /index.html, /feed.xml and /feed.json over HTTPS, inspect MIME, security headers, conditional GET and HEAD, parse the files and compare links, order and UUIDs. Check denial of unrelated paths. Confirm status and monitoring. Only then manually add the [two discovery links and visible anchors](../examples/blog-links.html) alongside the main weblog's own feed. Keep both subscriptions independent.
+Once the first manual publication has succeeded, leave `[publication] enabled = true` in `config.toml` and use the publisher's built-in scheduler. In the NAS project directory, set `restart: unless-stopped` in `compose.yaml` and start the service:
+
+```sh
+sudo docker compose up -d publisher
+```
+
+It runs a cycle on start, waits 15 minutes after a successful cycle by default and retries failures with backoff. Docker restarts the service when the engine starts, provided the service was running before shutdown. Use one publishing scheduler for this project. To stop it deliberately, run `sudo docker compose stop publisher`.
+
+On DSM 7, persist outbound Tailscale if you enabled it manually. Create **Control Panel → Task Scheduler → Create → Triggered Task → User-defined script**, choose **Boot-up** and run as **root**. Enter:
+
+```sh
+/var/packages/Tailscale/target/bin/tailscale configure-host &&
+synosystemctl restart pkgctl-Tailscale.service
+```
+
+After a Tailscale package upgrade, rerun the task or reboot. Restart Tailscale from a LAN session or console if you need to run it immediately. [Synology outbound Tailscale setup](https://tailscale.com/docs/integrations/synology#enable-outbound-connections)
+
+After the first scheduled cycle, `sudo docker compose exec -T publisher karakeep-publisher status` shows `healthy` and `last_success`. A cycle with no changed bookmarks still updates `last_success`. Keep the `data` mount across container upgrades to preserve feed IDs. Keep the web server's certificate renewal enabled for the bookmark site.
+
+## Get notified when publishing stops
+
+The Compose health check detects stale publishing even when the web server still serves the last files. To receive email only on failure, create a **Scheduled Task → User-defined script** in DSM, run it hourly as a user with Docker access, and enable **Send run details by email** and **only when the script terminates abnormally**. Use the absolute project directory and the Docker path reported by `command -v docker` in your NAS session:
+
+```sh
+cd /path/to/karakeep-publisher || exit 1
+/path/to/docker compose exec -T publisher karakeep-publisher health
+```
+
+This task only reads health. It doesn't start another publisher. The default stale threshold is one hour. [DSM Task Scheduler](https://kb.synology.com/en-af/DSM/help/DSM/AdminCenter/system_taskscheduler?version=7)
+
+## Upgrade and back up
+
+- Stop the publisher, then record the current digest and make a private backup of its state. Create a private `backup` directory writable by UID 10001 first. Choose a new filename each time:
+
+  ```sh
+  sudo docker compose run --rm -T -v "$PWD/backup:/backup" \
+    publisher backup-state /backup/pre-upgrade.sqlite3
+  ```
+
+- Read the changelog and use the new verified index digest in `.env`. Keep the existing `data` mount, run `sudo docker compose pull publisher` and recreate the service with `sudo docker compose up -d publisher`. Review a private preview after a Karakeep contract, account or privacy policy change. Use `doctor --probe` when the SSH receiver, pin or route changes.
+- For rollback, pin the last compatible image. Restore a private state backup if the schema requires it. Keep the old database offline and let the publisher rescan Karakeep before rebuilding public output. Schema 2 can migrate known v1 state with a private backup. An account, source origin, marker ID or destination change requires separate state and review. See the [state contract](specifications/03-STATE-AND-OUTPUT.md).
+- Weekly CI rebuilds and audits source images. The NAS stays on its pinned digest until you choose to install a reviewed release. Keep DSM and the receiving server on maintained security updates.
 
 ## Failure and incident response
 
-Check status, failure code, age, counts and pending flag. A failed read can leave old files public indefinitely. A failed transfer can leave mixed generations. Retry only with a new scan. For urgent withdrawal stop scheduling and have an administrator independently remove or safely replace **all three** files, then clear caches where possible. A subscriber or archive may retain content forever. Never restore the public bundle from an older backup.
+Use `sudo docker compose logs --tail=50 publisher` and `sudo docker compose exec -T publisher karakeep-publisher status`. A failed read can leave old files public. An interrupted transfer may leave a mix of generations. The next attempt scans again.
 
-For suspected compromise disable publishing, revoke the API key and remove the SSH authorised key, audit tailnet grants, access logs, web files, backups and host integrity. Rotate keys independently, verify new host fingerprints out of band and recheck exclusions. Use fresh trusted state or a backup marked for reconciliation. Restart only after another full review. Never post logs containing personal data or enable HTTP tracing.
+For urgent removal, stop the publisher and have the server administrator remove or safely replace **all three** public files. Clear caches where possible. Subscribers and archives can retain earlier copies. Generate replacement content from a fresh scan rather than restoring an old public feed.
 
-## Upgrade, rollback and restore
-
-1. Stop scheduling, wait for all processes to exit, save private reviewed config, image digest, application version and schema version. Check disk space. From the project directory with a **new** backup name run
-   ```sh
-   docker compose run --rm -v "$PWD/backup:/backup" publisher backup-state /backup/pre-upgrade.sqlite3
-   ```
-   Protect it like the database. It uses SQLite backup and forces a fresh transfer after restore. Never copy an open database, discard journals, snapshot secrets into public artifacts or use automatic updates.
-2. Verify the new attested digest on the workstation, read migration notes, disable publication, change the digest, pull, doctor and preview. Schema 2 is current. A known v1 database requires a writer for the transactional migration. Retain an offline consistent copy before that step. An automatic private before-v2.sqlite3 backup precedes the migration. If it already exists inspect and preserve it elsewhere before trying again. Unknown schemas block operation.
-3. Roll back only to a compatible pinned image or restore a consistent pre-upgrade backup into an empty private data directory as state.sqlite3, owned by 10001, mode 0600. Keep the old directory intact offline. After an emergency server edit also force reconciliation by restoring a freshly created backup. Do not mix journal files. Verify the binding and inspect pending status, then review a new scan before enabling and checking all public endpoints.
-4. Changing the account, API origin, marker identities, public origin or destination requires deliberate new state and review, including retirement of the old destination. Lost state can duplicate items and change dates. Tombstones grow indefinitely. Monitor capacity and remove abandoned private generation directories only while stopped. Never upload them.
+For suspected compromise, disable publishing and revoke the Karakeep API key and the receiver's authorized key. Check the hosts and tailnet, rotate the affected keys, and pin any replacement SSH host key from a trusted source. Review the resulting projection before restarting.

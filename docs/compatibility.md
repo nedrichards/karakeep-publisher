@@ -1,6 +1,6 @@
 # Supported source and boundaries
 
-The implementation targets Karakeep **v0.36.0** only. I checked [the tag's OpenAPI JSON](https://github.com/karakeep-app/karakeep/blob/99bd9915f9c7fb946142244ef2562e68434a9024/packages/open-api/karakeep-openapi-spec.json) at commit `99bd9915f9c7fb946142244ef2562e68434a9024`, file blob `60addb61da94d1950bcb528d3108a3e0f379ae51`. The internal API version string is 1.0.0. [Our fixture](../tests/fixtures/account.json) is synthetic. The operator's live `doctor` results are recorded in [release readiness](../RELEASE-READINESS.md#operator-acceptance). Check the exact build manually and run doctor and both previews before enabling or after upgrades. A compatible-looking response cannot prove the server version.
+The implementation targets Karakeep **v0.36.0**. The [pinned OpenAPI JSON](https://github.com/karakeep-app/karakeep/blob/99bd9915f9c7fb946142244ef2562e68434a9024/packages/open-api/karakeep-openapi-spec.json) declares API version 1.0.0. [Automated tests](../tests/unit/test_api.py) use a [synthetic account](../tests/fixtures/account.json). Review the contract and run a private preview when changing the Karakeep version or account.
 
 The four GET routes use the configured origin plus `/api/v1`. No search, write or destination lookup occurs.
 
