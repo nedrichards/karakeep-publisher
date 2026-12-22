@@ -15,7 +15,7 @@ from .state import digest, iso
 
 ATOM = "http://www.w3.org/2005/Atom"
 VERSION = "https://jsonfeed.org/version/1.1"
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 ET.register_namespace("atom", ATOM)
 
 
@@ -53,11 +53,17 @@ def semantic(feed: Feed, links: list[PublicLink]) -> str:
     )
 
 
+def _rss_text(value: str) -> str:
+    # Guard against readers that render HTML. Quotes are literal in element
+    # text, and plain-text readers only decode the outer XML layer.
+    return escape(value, quote=False)
+
+
 def _rss(feed: Feed, links: list[PublicLink], built: datetime) -> bytes:
     root = ET.Element("rss", version="2.0")
     ch = ET.SubElement(root, "channel")
-    ET.SubElement(ch, "title").text = escape(feed.title)
-    ET.SubElement(ch, "description").text = escape(feed.description)
+    ET.SubElement(ch, "title").text = _rss_text(feed.title)
+    ET.SubElement(ch, "description").text = _rss_text(feed.description)
     ET.SubElement(ch, "link").text = feed.base_url
     ET.SubElement(ch, "language").text = "en-gb"
     ET.SubElement(ch, "lastBuildDate").text = format_datetime(built, usegmt=True)
@@ -70,7 +76,7 @@ def _rss(feed: Feed, links: list[PublicLink], built: datetime) -> bytes:
     )
     for link in links:
         item = ET.SubElement(ch, "item")
-        ET.SubElement(item, "title").text = escape(link.title)
+        ET.SubElement(item, "title").text = _rss_text(link.title)
         ET.SubElement(item, "link").text = link.url
         ET.SubElement(item, "guid", isPermaLink="false").text = (
             "urn:uuid:" + link.public_id
@@ -79,7 +85,7 @@ def _rss(feed: Feed, links: list[PublicLink], built: datetime) -> bytes:
             link.saved_at, usegmt=True
         )
         if link.description:
-            ET.SubElement(item, "description").text = escape(link.description)
+            ET.SubElement(item, "description").text = _rss_text(link.description)
     encoded: bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     return encoded
 
@@ -305,9 +311,9 @@ def validate(
     if channel is None:
         raise StateError("missing channel")
     _check(
-        channel.findtext("title") == escape(feed.title)
+        channel.findtext("title") == _rss_text(feed.title)
         and channel.findtext("link") == feed.base_url
-        and channel.findtext("description") == escape(feed.description)
+        and channel.findtext("description") == _rss_text(feed.description)
     )
     _check(channel.findtext("lastBuildDate") == format_datetime(built, usegmt=True))
     atom = channel.find(f"{{{ATOM}}}link")
@@ -320,7 +326,7 @@ def validate(
     _check(len(items) == len(links))
     for node, x in zip(items, links, strict=True):
         _check(
-            node.findtext("title") == escape(x.title)
+            node.findtext("title") == _rss_text(x.title)
             and node.findtext("link") == x.url
             and node.findtext("guid") == "urn:uuid:" + x.public_id
             and node.find("guid[@isPermaLink='false']") is not None
@@ -328,7 +334,7 @@ def validate(
         )
         _check(
             node.findtext("description")
-            == (escape(x.description) if x.description else None)
+            == (_rss_text(x.description) if x.description else None)
         )
     _check(bundle["index.html"] == _html(feed, links))
     page = _Page()

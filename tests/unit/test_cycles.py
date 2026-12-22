@@ -142,6 +142,7 @@ def test_format_contract(setup):
     assert record["id"] == item.findtext("guid") and item.find("guid").attrib == {
         "isPermaLink": "false"
     }
+    assert item.findtext("title") == 'Sam\'s &lt;script&gt; &amp; "😀"'
     assert record["title"] == unescape(item.findtext("title")) == FIRST.title
     assert record["date_published"] == "2020-02-03T02:05:06Z"
     assert (
@@ -166,6 +167,30 @@ def test_format_contract(setup):
                 proposal.links,
                 NOW,
             )
+
+
+def test_rss_quotes_survive_xml_parsing(setup):
+    c, links, _, out = setup
+    feed = replace(c.feed, title="Nick's Bookmarks", description='Nick\'s "links"')
+    links[:] = [replace(FIRST, title='A "reader\'s" guide', description="What's new?")]
+    app.publish(replace(c, feed=feed), lambda: NOW)
+
+    channel = ET.parse(out / "feed.xml").find("channel")
+    assert channel.findtext("title") == feed.title
+    assert channel.findtext("description") == feed.description
+    assert channel.findtext("item/title") == links[0].title
+    assert channel.findtext("item/description") == links[0].description
+
+
+def test_rss_fix_refreshes_unchanged_bookmarks_once(setup, monkeypatch):
+    c, _, _, out = setup
+    with monkeypatch.context() as previous:
+        previous.setattr(render, "FORMAT_VERSION", 3)
+        app.publish(c, lambda: NOW)
+    original = read(out)
+    assert app.publish(c, lambda: LATER)["transferred"]
+    assert read(out) == original
+    assert not app.publish(c, lambda: LATER)["transferred"]
 
 
 @pytest.mark.parametrize("description", [None, FIRST.title])

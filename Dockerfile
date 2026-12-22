@@ -14,7 +14,7 @@ RUN python -m pip wheel --no-index --no-deps --no-build-isolation -w /wheelhouse
  && cp requirements.txt /wheelhouse/
 
 FROM base
-ARG VERSION=1.1.0
+ARG VERSION=1.1.1
 ARG REVISION=local
 LABEL org.opencontainers.image.source="https://github.com/nedrichards/karakeep-publisher" \
       org.opencontainers.image.licenses="GPL-3.0-only" \
