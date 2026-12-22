@@ -1,15 +1,24 @@
 # Release readiness
 
-**1.1.0 is published.** For setup and routine use, see [Operations](docs/operations.md).
+**1.1.1 is published.** For setup and routine use, see [Operations](docs/operations.md).
 
 | State | Evidence |
 |---|---|
-| Released image | [v1.1.0](https://github.com/nedrichards/karakeep-publisher/tree/v1.1.0) passed the [protected release workflow](https://github.com/nedrichards/karakeep-publisher/actions/runs/50695946939), including native AMD64 and ARM64 checks, 357 tests and signed digest-preserving promotion. |
+| 1.1.1 | [PR #15](https://github.com/nedrichards/karakeep-publisher/pull/15) fixes RSS quote escaping and refreshes existing feeds while preserving item IDs. The [protected release workflow](https://github.com/nedrichards/karakeep-publisher/actions/runs/51009879365) passed native smoke tests and scans on AMD64 and ARM64, signed the index and promoted the verified digest. All 14 platform evidence checksums matched. Anonymous registry requests verified both platform manifests and all promoted tags. |
+| Previous released image | [v1.1.0](https://github.com/nedrichards/karakeep-publisher/tree/v1.1.0) passed the [protected release workflow](https://github.com/nedrichards/karakeep-publisher/actions/runs/50695946939), including native AMD64 and ARM64 checks, 357 tests and signed digest-preserving promotion. |
 | Included in 1.1.0 | [PR #13](https://github.com/nedrichards/karakeep-publisher/pull/13) uses Karakeep save times and removes repeated feed text. The [feature CI run](https://github.com/nedrichards/karakeep-publisher/actions/runs/50689916831) passed all five jobs and 356 tests. A synthetic upgrade retained item IDs and refreshed the files once. [PR #14](https://github.com/nedrichards/karakeep-publisher/pull/14) groups links by UTC day in a railway departures layout. |
 
 ## Published image
 
-Pin the public 1.1.0 index for a fresh installation using that release:
+Pin the public 1.1.1 index:
+
+```text
+ghcr.io/nedrichards/karakeep-publisher@sha256:33e97504a2d99c016641eda2cd68dca086e016814019c85c2ecb177a39bdd50e
+```
+
+The [1.1.1 release run](https://github.com/nedrichards/karakeep-publisher/actions/runs/51009879365) contains the signed attestation and checksummed `release-amd64` and `release-arm64` evidence, including package inventories, patch proofs, SPDX SBOMs and scan reports under the standing Debian stable risk acceptance.
+
+For rollback to 1.1.0, use this index:
 
 ```text
 ghcr.io/nedrichards/karakeep-publisher@sha256:2ddea814c365023e8523b9267a788aaf534bfb02bfbe0137fd4f95591ccb3fec
