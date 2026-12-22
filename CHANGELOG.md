@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 — 22 December 2026
+
+RSS readers now show apostrophes and double quotes in titles and descriptions as written. The next successful publish refreshes the feed even if the bookmarks are unchanged. Existing item IDs stay the same.
+
 ## 1.1.0 — 20 December 2026
 
 The bookmarks page now groups links by weekday and date in a railway departures layout. It adapts to small screens and dark mode without scripts or external assets.
