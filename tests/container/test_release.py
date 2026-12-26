@@ -91,8 +91,11 @@ def test_compose_hardening():
 def test_dependency_update_boundaries():
     project = tomllib.loads(Path("pyproject.toml").read_text())
     updates = yaml.safe_load(Path(".github/dependabot.yml").read_text())["updates"]
-    pip = next(item for item in updates if item["package-ecosystem"] == "pip")
-    assert pip["allow"] == [{"dependency-name": "ruff"}]
+    assert sorted(item["package-ecosystem"] for item in updates) == [
+        "docker",
+        "github-actions",
+        "uv",
+    ]
     for item in updates:
         assert item["schedule"]["interval"] == "weekly"
         if item["package-ecosystem"] in {"uv", "github-actions"}:
