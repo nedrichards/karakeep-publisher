@@ -95,7 +95,7 @@ def _retry(value: str) -> float:
         return min(15, float(value))
     try:
         return max(0, min(15, parsedate_to_datetime(value).timestamp() - time.time()))
-    except (ValueError, TypeError, OverflowError, OSError):
+    except ValueError, TypeError, OverflowError, OSError:
         return 0
 
 

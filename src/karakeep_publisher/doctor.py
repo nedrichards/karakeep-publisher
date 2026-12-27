@@ -22,7 +22,7 @@ def version(args: list[str]) -> str:
         match = re.search(rb"\d+\.\d+(?:\.\d+)?", result.stdout)
         if match:
             return match[0].decode()
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         pass
     raise TransportError("required client version unavailable")
 
@@ -42,7 +42,7 @@ def _check_key_files(t: Rsync) -> None:
                 timeout=5,
                 check=True,
             )
-        except (OSError, subprocess.SubprocessError):
+        except OSError, subprocess.SubprocessError:
             raise ConfigError(f"cannot validate {label}") from None
 
 

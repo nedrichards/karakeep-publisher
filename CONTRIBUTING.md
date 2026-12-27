@@ -4,7 +4,7 @@ Use a private Linux checkout and synthetic accounts only. Read [AGENTS.md](AGENT
 
 ## Run tests locally
 
-Use a clean Linux checkout with Python 3.15 and uv 0.13.9. CI also tests Python 3.13, the minimum supported version. Build and install the wheel before running the suite:
+Use a clean Linux checkout with Python 3.15 and uv 0.13.9. Build and install the wheel before running the suite:
 
 ```sh
 uv lock --check

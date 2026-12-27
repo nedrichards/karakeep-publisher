@@ -4,7 +4,7 @@
 
 ## Tests and dependency updates
 
-[CI](../.github/workflows/ci.yml) tests the installed wheel on Python 3.13 and 3.15 and runs linting, branch coverage, loopback SSH and Apache integration, secret scanning and the dependency audit. Native AMD64 and ARM64 jobs build, smoke and scan the Python 3.15 Docker image and check rootless Podman startup. The weekly run checks current dependencies and base packages. Ordinary CI never pushes an image or touches the live deployment.
+[CI](../.github/workflows/ci.yml) tests the installed wheel on the Python 3.15 baseline and runs linting, branch coverage, loopback SSH and Apache integration, secret scanning and the dependency audit. Native AMD64 and ARM64 jobs build, smoke and scan the Python 3.15 Docker image and check rootless Podman startup. The weekly run checks current dependencies and base packages. Ordinary CI never pushes an image or touches the live deployment.
 
 Use the [contributor commands](../CONTRIBUTING.md) for local tests. The container smoke harness in [`tests/container/smoke.py`](../tests/container/smoke.py) covers hardening, an isolated 50,000-link synthetic scan and persisted state. Use a disposable Linux runner for the loopback service tests.
 
