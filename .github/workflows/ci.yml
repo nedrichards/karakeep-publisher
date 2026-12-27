@@ -14,8 +14,19 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
+    name: ${{ matrix.check }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: '3.13'
+            check: verify
+          - python: '3.15'
+            check: verify (Python 3.15)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      UV_PYTHON: ${{ matrix.python }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,7 +34,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
+          python-version: ${{ matrix.python }}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.13.9'
@@ -43,7 +54,7 @@ jobs:
           uv export --frozen --no-dev --no-emit-project -o requirements.txt
           git diff --exit-code -- requirements.txt
           uv export --frozen --no-emit-project -o audit.txt
-          uv sync --frozen --no-install-project --python 3.13
+          uv sync --frozen --no-install-project
           source .venv/bin/activate
           uv pip install --require-hashes -r build.txt -r lint.txt -r coverage.txt
           ruff check .

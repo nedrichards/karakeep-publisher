@@ -13,6 +13,7 @@ license-files = ["LICENSE", "THIRD-PARTY-NOTICES.md"]
 classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Operating System :: POSIX :: Linux",
 ]
 dependencies = ["httpx==0.29.0", "tldextract==5.4.0"]
