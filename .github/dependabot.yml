@@ -19,3 +19,9 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    ignore:
+      # Change the Python minor version together with CI and the image smoke test.
+      - dependency-name: "library/python"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
