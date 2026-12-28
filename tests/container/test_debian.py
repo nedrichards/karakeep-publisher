@@ -21,7 +21,8 @@ CURRENT = "0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\n"
 
 def test_current_stable():
     report = verify(RELEASE, POLICY, "", CURRENT)
-    assert report["pending_changes"] == 0 and not report["held_packages"]
+    assert report["pending_changes"] == 0
+    assert not report["held_packages"]
     assert report["suites"] == ["trixie", "trixie-security"]
 
 

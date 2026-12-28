@@ -39,7 +39,8 @@ def test_image_scan(tmp_path, monkeypatch, case):
     finding["VulnerabilityID"] = "CVE-2026-60002"
 
     def run(argv, *, text, timeout):
-        assert text and timeout == 600
+        assert text
+        assert timeout == 600
         calls.append(argv)
         if argv[:3] == ("docker", "image", "inspect"):
             return json.dumps([{"Id": image_id, "Architecture": "arm64"}])

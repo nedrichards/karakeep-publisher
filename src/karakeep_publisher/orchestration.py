@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Scan first on every attempt, including retries after ambiguous transfers."""
 
+import heapq
 import json
 import os
 import random
@@ -59,19 +60,19 @@ def plan(
     mature = [
         x
         for x in selection.links
-        if x.created_at <= cutoff or (x.id in previous and previous[x.id][2])
+        if x.created_at <= cutoff or (x.id in previous and previous[x.id].active)
     ]
-    mature.sort(key=lambda x: x.id)
-    mature.sort(key=lambda x: x.created_at, reverse=True)
     counts = {
         **selection.counts,
         "held": len(selection.links) - len(mature),
         "window": min(len(mature), c.feed.max_items),
     }
-    chosen = mature if all_eligible else mature[: c.feed.max_items]
+    # Smallest age first, then ascending ID for identical save times.
+    limit = len(mature) if all_eligible else c.feed.max_items
+    chosen = heapq.nsmallest(limit, mature, key=lambda x: (at - x.created_at, x.id))
     links = []
     for item in chosen:
-        uid = previous[item.id][0] if item.id in previous else str(make_id())
+        uid = previous[item.id].public_id if item.id in previous else str(make_id())
         description = item.description if item.description != item.title else None
         saved_at = item.created_at.astimezone(UTC).replace(microsecond=0)
         links.append(PublicLink(uid, item.url, item.title, description, saved_at))

@@ -9,6 +9,7 @@ import re
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
@@ -228,16 +229,24 @@ def database(
         yield db
 
 
-def identities(db: sqlite3.Connection | None) -> dict[str, tuple[str, datetime, bool]]:
+@dataclass(frozen=True, slots=True)
+class Identity:
+    public_id: str
+    active: bool
+
+
+def identities(db: sqlite3.Connection | None) -> dict[str, Identity]:
     if db is None:
         return {}
     result = {}
     for key, uid, when, active in db.execute(
         "SELECT bookmark,uuid,published,active FROM identity"
     ):
-        if str(UUID(uid)) != uid or UUID(uid).version != 4:
+        parsed = UUID(uid)
+        if str(parsed) != uid or parsed.version != 4:
             raise StateError("invalid identity")
-        result[key] = (uid, utc(when), bool(active))
+        utc(when)  # Validate the stored timestamp even for inactive entries.
+        result[key] = Identity(uid, bool(active))
     return result
 
 

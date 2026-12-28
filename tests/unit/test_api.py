@@ -58,11 +58,9 @@ def mock(tmp_path, monkeypatch):
 
     def respond(self, request):
         path = request.url.path
-        assert (
-            request.method == "GET"
-            and request.url.host == "fixture.invalid"
-            and request.url.scheme == "https"
-        )
+        assert request.method == "GET"
+        assert request.url.host == "fixture.invalid"
+        assert request.url.scheme == "https"
         assert request.headers["Authorization"] == "Bearer CANARY_TOKEN"
         assert "CANARY" not in str(request.url)
         params = dict(request.url.params)
@@ -74,7 +72,8 @@ def mock(tmp_path, monkeypatch):
                 "includeContent": "false",
             }
         else:
-            assert not params and not cursor
+            assert not params
+            assert not cursor
         env.calls.append(path)
         error = env.hook(path)
         if error is not None:
@@ -134,7 +133,8 @@ def test_union_and_window(mock, caplog):
     }
     at = datetime(2026, 1, 1, tzinfo=UTC)
     window = plan(e.c, None, selection, at).links
-    assert len(window) == 50 and window[0].url.endswith("/58")
+    assert len(window) == 50
+    assert window[0].url.endswith("/58")
     assert len(plan(e.c, None, selection, at, all_eligible=True).links) == 55
     assert "CANARY" not in repr(window) + caplog.text
 
@@ -159,9 +159,8 @@ def test_individual_unsafe(mock):
         "unsafe": 2,
         "non_link": 2,
     }
-    assert (
-        result.links[0].title == "example.com" and result.links[0].description is None
-    )
+    assert result.links[0].title == "example.com"
+    assert result.links[0].description is None
     c = replace(mock.c, feed=replace(mock.c.feed, include_scraped_description=True))
     assert api.scan(c).links[0].description == "CANARY_DESCRIPTION"
     mock.members.append(mock.account[-1])
@@ -265,6 +264,7 @@ def test_failures(mock, failure):
                 },
                 text="CANARY",
             )
+        return None
 
     mock.hook = hook
     with pytest.raises(ApiError) as error:
@@ -272,14 +272,14 @@ def test_failures(mock, failure):
     assert "CANARY" not in str(error.value)
     retry = failure in (429, 500, 503, "timeout")
     assert mock.calls == [LIST] + [TAG] * (3 if retry else 1)
-    assert all(0 < d <= 15 for d in mock.delays) and len(mock.delays) == (
-        2 if retry else 0
-    )
+    assert all(0 < d <= 15 for d in mock.delays)
+    assert len(mock.delays) == (2 if retry else 0)
 
 
 def test_recovery(mock):
     mock.hook = lambda path: httpx.Response(503) if len(mock.calls) == 1 else None
-    assert api.scan(mock.c).links and len(mock.delays) == 1
+    assert api.scan(mock.c).links
+    assert len(mock.delays) == 1
 
 
 @pytest.mark.parametrize(
@@ -365,7 +365,8 @@ def test_wrong_media_type_or_encoding(mock, headers):
 def test_empty_verified_account(mock):
     mock.account.clear()
     selection = api.scan(mock.c)
-    assert not selection.links and selection.counts["total"] == 0
+    assert not selection.links
+    assert selection.counts["total"] == 0
     assert mock.calls == [LIST, TAG, ALL, MEMBERS, LIST, TAG] * 2
 
 
@@ -402,3 +403,23 @@ def test_full_withdrawal_and_readd(mock, tmp_path):
     mock.account.clear()
     assert tick() == []
     assert all(b"example.com/story" not in path.read_bytes() for path in out.iterdir())
+
+
+def test_unrelated_list_type_can_be_absent_but_not_null(mock):
+    other = mock.lists[0] | {"id": "other"}
+    del other["type"]
+    mock.lists.append(other)
+    api.scan(mock.c)
+    other["type"] = None
+    with pytest.raises(ApiError):
+        api.scan(mock.c)
+
+
+def test_select_only_after_both_scans(mock, monkeypatch):
+    from unittest.mock import Mock
+
+    select = Mock(wraps=api._select)
+    monkeypatch.setattr(api, "_select", select)
+    api.scan(mock.c)
+    assert mock.calls.count(ALL) == mock.calls.count(MEMBERS) == 2
+    select.assert_called_once()

@@ -82,7 +82,7 @@ def test_bad_arguments(change):
 
 
 @pytest.mark.parametrize(
-    "host,dest",
+    ("host", "dest"),
     [
         ("100.64.1.99", "100.64.1.99"),
         ("fd7a:115c:a1e0::5", "[fd7a:115c:a1e0::5]"),
@@ -215,7 +215,8 @@ def test_private_copy(stage, monkeypatch):
 
     def execute(argv, cwd):
         assert argv == transport._argv(REMOTE, False)
-        assert cwd != d and cwd.stat().st_mode & 0o777 == 0o700
+        assert cwd != d
+        assert cwd.stat().st_mode & 0o777 == 0o700
         (d / "feed.xml").write_text("canary")
         assert (cwd / "feed.xml").read_bytes() == b"feed.xml"
 

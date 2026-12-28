@@ -23,6 +23,7 @@ from .models import ApiError, Candidate, Config, Karakeep, Selection
 from .policy import canonical, display, veto_only
 
 type Object = dict[str, Any]
+_MISSING = sentinel("_MISSING")
 
 _ASSET_TYPES = frozenset(
     {
@@ -195,7 +196,7 @@ class _Reader:
                 or type(entry["public"]) is not bool
                 or type(entry["hasCollaborators"]) is not bool
                 or entry["userRole"] not in ("owner", "editor", "viewer", "public")
-                or ("type" in entry and entry["type"] not in ("manual", "smart"))
+                or entry.get("type", _MISSING) not in (_MISSING, "manual", "smart")
             ):
                 _fail()
             if entry["parentId"] is not None:
@@ -359,9 +360,7 @@ class _Pass:
         return _Record(_digest(inputs), "private" if private else "non_link")
 
 
-def _collect(
-    reader: _Reader, c: Config, previous: bytes | None = None
-) -> tuple[bytes, Selection]:
+def _collect(reader: _Reader, c: Config) -> tuple[bytes, dict[str, _Record]]:
     parser = _Pass(c)
     reader.received = 0
     metadata = reader.controls()
@@ -388,8 +387,11 @@ def _collect(
     for key in sorted(records):
         snapshot.update(_digest((key, key in members)))
         snapshot.update(records[key].digest)
-    if previous is not None and previous != snapshot.digest():
-        raise ApiError("unstable account or exclusions")
+    reader.remaining()
+    return snapshot.digest(), records
+
+
+def _select(records: dict[str, _Record]) -> Selection:
     blocked = {r.url for r in records.values() if r.category == "private"}
     counts = {
         "total": len(records),
@@ -416,8 +418,7 @@ def _collect(
                     continue
             links[link.url] = link
     counts["eligible"] = len(links)
-    reader.remaining()
-    return snapshot.digest(), Selection(list(links.values()), counts)
+    return Selection(list(links.values()), counts)
 
 
 def _expire(signum: int, frame: FrameType | None) -> Never:
@@ -439,7 +440,12 @@ def scan(config: Config) -> Selection:
         with httpx.HTTPTransport(verify=True, trust_env=False) as transport:
             reader = _Reader(k, token, transport, deadline)
             fingerprint = _collect(reader, config)[0]
-            return _collect(reader, config, fingerprint)[1]
+            current, records = _collect(reader, config)
+            if current != fingerprint:
+                raise ApiError("unstable account or exclusions")
+            selection = _select(records)
+            reader.remaining()
+            return selection
     except ApiError:
         raise
     except (

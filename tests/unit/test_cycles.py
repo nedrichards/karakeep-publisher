@@ -85,7 +85,12 @@ def test_lifecycle_window_and_delay(setup):
     (original,) = read(out)
     assert original["date_published"] == state.iso(OLD)
     with state.database(c) as db:
-        assert state.identities(db)[FIRST.id][1] == NOW
+        identity = state.identities(db)[FIRST.id]
+        assert identity.active
+        assert original["id"] == "urn:uuid:" + identity.public_id
+        assert db.execute("SELECT published FROM identity").fetchone()[
+            0
+        ] == state.stamp(NOW)
     snapshot = files(out)
     assert not app.publish(c, lambda: LATER)["transferred"]
     assert state.status(c, LATER)["healthy"]
@@ -96,7 +101,8 @@ def test_lifecycle_window_and_delay(setup):
     assert read(out) == [original | {"title": "edit"}]
     links.clear()
     app.publish(c, lambda: LATER)
-    assert not read(out) and len(files(out)) == 3
+    assert not read(out)
+    assert len(files(out)) == 3
     assert not ET.parse(out / "feed.xml").findall(".//item")
     assert b"<li " not in (out / "index.html").read_bytes()
     links.extend([FIRST, SECOND])
@@ -139,9 +145,8 @@ def test_format_contract(setup):
     assert item.findtext("pubDate") == "Mon, 03 Feb 2020 02:05:06 GMT"
     j = json.loads(bundle["feed.json"])
     (record,) = j["items"]
-    assert record["id"] == item.findtext("guid") and item.find("guid").attrib == {
-        "isPermaLink": "false"
-    }
+    assert record["id"] == item.findtext("guid")
+    assert item.find("guid").attrib == {"isPermaLink": "false"}
     assert item.findtext("title") == 'Sam\'s &lt;script&gt; &amp; "😀"'
     assert record["title"] == unescape(item.findtext("title")) == FIRST.title
     assert record["date_published"] == "2020-02-03T02:05:06Z"
@@ -153,8 +158,11 @@ def test_format_contract(setup):
     assert item.findtext("description").startswith("&lt;")
     html = bundle["index.html"].decode()
     assert '<time datetime="2020-02-03T02:05:06Z">03 Feb 2020</time>' in html
-    assert "a=x&amp;b=y" in html and "<script" not in html and "<img" not in html
-    assert 'rel="noopener noreferrer"' in html and 'lang="en-GB"' in html
+    assert "a=x&amp;b=y" in html
+    assert "<script" not in html
+    assert "<img" not in html
+    assert 'rel="noopener noreferrer"' in html
+    assert 'lang="en-GB"' in html
     for file, old, new in [
         ("index.html", b"<main>", b"<script>"),
         ("feed.json", b"example", b"changed"),
@@ -234,7 +242,8 @@ def test_crash_boundaries(setup, monkeypatch, failure):
             app.publish(c, lambda: LATER)
     pending = failure in ("pending", "mid", "confirm")
     status = state.status(c, LATER)
-    assert status["pending"] == pending and status["last_publish"] == state.iso(NOW)
+    assert status["pending"] == pending
+    assert status["last_publish"] == state.iso(NOW)
     if failure not in ("mid", "confirm"):
         assert files(out) == original
     if failure == "confirm":
@@ -378,7 +387,7 @@ def test_missing_schema_column_prevents_transport(setup):
 
 
 @pytest.mark.parametrize(
-    "name,old,new",
+    ("name", "old", "new"),
     [
         ("feed.xml", b"</item>", b"<enclosure url='https://example.org' /></item>"),
         ("index.html", b"noopener noreferrer", b"opener"),
@@ -447,7 +456,7 @@ def test_backup_failure_removes_incomplete_copy(setup, monkeypatch):
 
     with state.database(c) as db:
         monkeypatch.setattr(state, "sync_dir", failed)
-        with pytest.raises(OSError):
+        with pytest.raises(OSError, match="^full$"):
             state.backup(db, target)
     assert not target.exists()
 
@@ -498,4 +507,20 @@ def test_departures_group_by_utc_save_day():
         < page.index("Link 2")
     )
     assert page.count("<time ") == 3
-    assert page.count("<p>") == 2 and "<p>&lt;note&gt;</p>" in page
+    assert page.count("<p>") == 2
+    assert "<p>&lt;note&gt;</p>" in page
+
+
+def test_window_matches_full_history_across_ties(setup):
+    c, *_ = setup
+    c = replace(c, feed=replace(c.feed, max_items=2))
+    links = [
+        replace(FIRST, id=key, created_at=OLD + timedelta(microseconds=delta))
+        for key, delta in [("c", 1), ("a", 0), ("b", 1), ("z", 2), ("d", 1)]
+    ]
+    selection = Selection(links, {})
+    full = app.plan(c, None, selection, NOW, all_eligible=True)
+    window = app.plan(c, None, selection, NOW)
+    assert [x.id for x in full.chosen] == ["z", "b", "c", "d", "a"]
+    assert window.chosen == full.chosen[:2]
+    assert window.counts == full.counts == {"held": 0, "window": 2}

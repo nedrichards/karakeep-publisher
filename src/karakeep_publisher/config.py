@@ -184,10 +184,10 @@ def _parse(path: Path, doc: dict[str, Any]) -> Config:
         allowed_hosts=_strings(private.pop("allowed_hosts", [])),
         deny_hosts=_strings(private.pop("deny_hosts", [])),
         deny_paths=_strings(private.pop("deny_paths", [])),
-        allowed_query_keys={
-            host: _strings(keys)
+        allowed_query_keys=frozendict(
+            (host, _strings(keys))
             for host, keys in private.pop("allowed_query_keys", {}).items()
-        },
+        ),
     )
     require(not doc and not private)
     for host in (

@@ -80,10 +80,10 @@ def test_release_workflows():
 def test_compose_hardening():
     for path in ("deploy/synology/compose.yaml", "tests/container/compose.yaml"):
         service = yaml.safe_load(Path(path).read_text())["services"]["publisher"]
-        assert "ports" not in service and service["read_only"]
-        assert service["cap_drop"] == ["ALL"] and service["security_opt"] == [
-            "no-new-privileges:true"
-        ]
+        assert "ports" not in service
+        assert service["read_only"]
+        assert service["cap_drop"] == ["ALL"]
+        assert service["security_opt"] == ["no-new-privileges:true"]
         assert not any("docker.sock" in v for v in service["volumes"])
         assert any(":/secrets:ro" in v for v in service["volumes"])
 

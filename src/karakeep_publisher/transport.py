@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Send only one verified generation. The remote commits files independently."""
 
+import contextlib
 import hashlib
 import ipaddress
 import os
@@ -179,10 +180,8 @@ def _execute(argv: list[str], cwd: Path, timeout: float = 120) -> None:
         try:
             result = proc.wait(timeout=timeout)
         except BaseException as exc:
-            try:
+            with contextlib.suppress(ProcessLookupError):
                 os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
             proc.wait()
             if isinstance(exc, subprocess.TimeoutExpired):
                 raise TransportError("transfer timeout") from None

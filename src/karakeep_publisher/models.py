@@ -54,7 +54,9 @@ class Privacy:
     allowed_hosts: tuple[str, ...] = ()
     deny_hosts: tuple[str, ...] = ()
     deny_paths: tuple[str, ...] = ()
-    allowed_query_keys: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    allowed_query_keys: frozendict[str, tuple[str, ...]] = field(
+        default_factory=frozendict
+    )
 
 
 @dataclass(frozen=True)
