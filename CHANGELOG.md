@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+Require Python 3.15 and expand Ruff checks. Simplify privacy configuration and historical identity handling, and reduce repeated scan and feed selection work. Publication and exclusion checks remain in place.
+
 ## 1.1.1 — 22 December 2026
 
 RSS readers now show apostrophes and double quotes in titles and descriptions as written. The next successful publish refreshes the feed even if the bookmarks are unchanged. Existing item IDs stay the same.
