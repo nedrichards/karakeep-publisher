@@ -4,11 +4,11 @@ Use a private Linux checkout and synthetic accounts only. Read [AGENTS.md](AGENT
 
 ## Run tests locally
 
-Use a clean Linux checkout with Python 3.13 and uv 0.13.9. Build and install the wheel before running the suite:
+Use a clean Linux checkout with Python 3.15 and uv 0.13.9. Build and install the wheel before running the suite:
 
 ```sh
 uv lock --check
-uv sync --frozen --no-install-project --python 3.13
+uv sync --frozen --no-install-project --python 3.15
 . .venv/bin/activate
 uv pip install --require-hashes -r build.txt -r lint.txt
 uv build --no-build-isolation

@@ -14,7 +14,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import UUID, uuid4
 
-from . import config, karakeep, render, state, transport
+from . import config, render, state, transport
 from .models import (
     FILES,
     Candidate,
@@ -25,6 +25,7 @@ from .models import (
     Selection,
     StateError,
 )
+lazy from . import karakeep
 
 type Clock = Callable[[], datetime]
 

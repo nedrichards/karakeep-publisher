@@ -23,7 +23,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
+          python-version: '3.15'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.13.9'
@@ -43,7 +43,7 @@ jobs:
           uv export --frozen --no-dev --no-emit-project -o requirements.txt
           git diff --exit-code -- requirements.txt
           uv export --frozen --no-emit-project -o audit.txt
-          uv sync --frozen --no-install-project --python 3.13
+          uv sync --frozen --no-install-project --python 3.15
           source .venv/bin/activate
           uv pip install --require-hashes -r build.txt -r lint.txt -r coverage.txt
           ruff check .

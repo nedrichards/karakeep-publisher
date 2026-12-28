@@ -10,8 +10,9 @@ from pathlib import Path
 from types import FrameType
 from typing import Never
 
-from . import __version__, config, doctor, orchestration, render, state
+from . import __version__
 from .models import Busy, ConfigError, Failure, StateError
+lazy from . import config, doctor, orchestration, render, state
 
 
 class Parser(argparse.ArgumentParser):

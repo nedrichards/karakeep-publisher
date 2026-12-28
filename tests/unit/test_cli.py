@@ -239,6 +239,33 @@ def test_private_output(tmp_path, settings):
     )
 
 
+@pytest.mark.parametrize(
+    ("args", "exit_code"), [("--help", 0), ("--version", 0), ("health", 6)]
+)
+def test_help_version_and_health_skip_scan_imports(settings, args, exit_code):
+    script = """\
+import sys
+from karakeep_publisher.cli import main
+
+try:
+    result = main(sys.argv[1:])
+except SystemExit as error:
+    result = error.code
+
+assert 'karakeep_publisher.karakeep' not in sys.modules
+assert 'httpx' not in sys.modules
+assert 'tldextract' not in sys.modules
+sys.exit(result)
+"""
+    proc = subprocess.run(
+        [sys.executable, "-c", script, "--config", str(settings), args],
+        capture_output=True,
+        timeout=10,
+        check=False,
+    )
+    assert proc.returncode == exit_code, proc.stderr.decode()
+
+
 def test_tcp_failure(monkeypatch, tmp_path):
     t = Rsync("100.64.0.1", "user", tmp_path / "a", tmp_path / "b")
 
