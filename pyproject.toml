@@ -5,7 +5,7 @@ build-backend = "uv_build"
 
 [project]
 name = "karakeep-publisher"
-version = "1.1.1"
+version = "1.2.0"
 description = "Opt-out static bookmark publisher for Karakeep"
 requires-python = ">=3.15"
 license = "GPL-3.0-only"
