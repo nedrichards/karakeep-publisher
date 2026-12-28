@@ -503,3 +503,18 @@ def test_departures_group_by_utc_save_day():
     )
     assert page.count("<time ") == 3
     assert page.count("<p>") == 2 and "<p>&lt;note&gt;</p>" in page
+
+
+def test_window_matches_full_history_across_ties(setup):
+    c, *_ = setup
+    c = replace(c, feed=replace(c.feed, max_items=2))
+    links = [
+        replace(FIRST, id=key, created_at=OLD + timedelta(microseconds=delta))
+        for key, delta in [("c", 1), ("a", 0), ("b", 1), ("z", 2), ("d", 1)]
+    ]
+    selection = Selection(links, {})
+    full = app.plan(c, None, selection, NOW, all_eligible=True)
+    window = app.plan(c, None, selection, NOW)
+    assert [x.id for x in full.chosen] == ["z", "b", "c", "d", "a"]
+    assert window.chosen == full.chosen[:2]
+    assert window.counts == full.counts == {"held": 0, "window": 2}
