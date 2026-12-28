@@ -33,6 +33,19 @@ addopts = "--strict-markers"
 [tool.ruff]
 target-version = "py315"
 
+[tool.ruff.lint]
+extend-select = [
+    "B", "BLE", "C4", "DTZ", "G", "I", "LOG", "PERF", "PIE", "PLE", "PLW", "RUF100", "UP",
+    "PT012", "PT015", "PT016", "PT022",
+    "S102", "S105", "S106", "S107", "S110", "S112", "S113", "S301", "S307", "S324",
+    "S501", "S506", "S602", "S604", "S605", "S606", "S607", "S608", "S609",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Container tests inspect workflow YAML with BaseLoader and run tools from PATH.
+"tests/container/test_release.py" = ["S506"]
+"tests/container/*.py" = ["S607"]
+
 [tool.mypy]
 strict = true
 python_version = "3.15"
