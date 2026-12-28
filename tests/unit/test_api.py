@@ -412,3 +412,13 @@ def test_unrelated_list_type_can_be_absent_but_not_null(mock):
     other["type"] = None
     with pytest.raises(ApiError):
         api.scan(mock.c)
+
+
+def test_select_only_after_both_scans(mock, monkeypatch):
+    from unittest.mock import Mock
+
+    select = Mock(wraps=api._select)
+    monkeypatch.setattr(api, "_select", select)
+    api.scan(mock.c)
+    assert mock.calls.count(ALL) == mock.calls.count(MEMBERS) == 2
+    select.assert_called_once()
