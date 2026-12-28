@@ -23,6 +23,7 @@ from .models import ApiError, Candidate, Config, Karakeep, Selection
 from .policy import canonical, display, veto_only
 
 type Object = dict[str, Any]
+_MISSING = sentinel("_MISSING")
 
 _ASSET_TYPES = frozenset(
     {
@@ -195,7 +196,7 @@ class _Reader:
                 or type(entry["public"]) is not bool
                 or type(entry["hasCollaborators"]) is not bool
                 or entry["userRole"] not in ("owner", "editor", "viewer", "public")
-                or ("type" in entry and entry["type"] not in ("manual", "smart"))
+                or entry.get("type", _MISSING) not in (_MISSING, "manual", "smart")
             ):
                 _fail()
             if entry["parentId"] is not None:

@@ -402,3 +402,13 @@ def test_full_withdrawal_and_readd(mock, tmp_path):
     mock.account.clear()
     assert tick() == []
     assert all(b"example.com/story" not in path.read_bytes() for path in out.iterdir())
+
+
+def test_unrelated_list_type_can_be_absent_but_not_null(mock):
+    other = mock.lists[0] | {"id": "other"}
+    del other["type"]
+    mock.lists.append(other)
+    api.scan(mock.c)
+    other["type"] = None
+    with pytest.raises(ApiError):
+        api.scan(mock.c)
