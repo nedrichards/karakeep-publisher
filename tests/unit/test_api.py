@@ -11,6 +11,7 @@ import pytest
 
 from karakeep_publisher import karakeep as api
 from karakeep_publisher.models import (
+    UNSAFE_REASONS,
     ApiError,
     Config,
     Feed,
@@ -121,6 +122,7 @@ def test_union_and_window(mock, caplog):
     selection = api.scan(e.c)
     assert e.calls == [LIST, TAG, ALL, ALL, MEMBERS, MEMBERS, LIST, TAG] * 2
     assert selection.counts == {
+        **{f"unsafe_{r}": 0 for r in UNSAFE_REASONS},
         "total": 61,
         "private": 5,
         "duplicate": 1,
@@ -152,6 +154,9 @@ def test_individual_unsafe(mock):
         mock.account.append(dict(mock.item, id=str(n), content=content))
     result = api.scan(mock.c)
     assert result.counts == {
+        **{f"unsafe_{r}": 0 for r in UNSAFE_REASONS},
+        "unsafe_display": 1,
+        "unsafe_query": 1,
         "total": 5,
         "eligible": 1,
         "private": 0,
