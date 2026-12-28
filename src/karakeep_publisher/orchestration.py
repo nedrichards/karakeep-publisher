@@ -59,7 +59,7 @@ def plan(
     mature = [
         x
         for x in selection.links
-        if x.created_at <= cutoff or (x.id in previous and previous[x.id][2])
+        if x.created_at <= cutoff or (x.id in previous and previous[x.id].active)
     ]
     mature.sort(key=lambda x: x.id)
     mature.sort(key=lambda x: x.created_at, reverse=True)
@@ -71,7 +71,7 @@ def plan(
     chosen = mature if all_eligible else mature[: c.feed.max_items]
     links = []
     for item in chosen:
-        uid = previous[item.id][0] if item.id in previous else str(make_id())
+        uid = previous[item.id].public_id if item.id in previous else str(make_id())
         description = item.description if item.description != item.title else None
         saved_at = item.created_at.astimezone(UTC).replace(microsecond=0)
         links.append(PublicLink(uid, item.url, item.title, description, saved_at))

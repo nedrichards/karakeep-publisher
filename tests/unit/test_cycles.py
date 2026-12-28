@@ -85,7 +85,11 @@ def test_lifecycle_window_and_delay(setup):
     (original,) = read(out)
     assert original["date_published"] == state.iso(OLD)
     with state.database(c) as db:
-        assert state.identities(db)[FIRST.id][1] == NOW
+        identity = state.identities(db)[FIRST.id]
+        assert identity.active and original["id"] == "urn:uuid:" + identity.public_id
+        assert db.execute("SELECT published FROM identity").fetchone()[
+            0
+        ] == state.stamp(NOW)
     snapshot = files(out)
     assert not app.publish(c, lambda: LATER)["transferred"]
     assert state.status(c, LATER)["healthy"]
