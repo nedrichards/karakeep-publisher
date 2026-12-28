@@ -335,6 +335,8 @@ deny_paths=["/billing"]
 """
     settings.write_text(initial + privacy)
     p = config.load(settings).privacy
+    with pytest.raises(TypeError):
+        p.allowed_query_keys["example.org"] = ("extra",)
     assert p.allowed_hosts == ("example.org",) and p.allowed_query_keys == {
         "example.org": ("v",)
     }
