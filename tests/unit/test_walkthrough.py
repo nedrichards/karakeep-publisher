@@ -22,7 +22,8 @@ def test_private_walkthrough(tmp_path, monkeypatch, capfd):
     calls = []
 
     def respond(self, request):
-        assert request.url.host == "fixture.invalid" and request.method == "GET"
+        assert request.url.host == "fixture.invalid"
+        assert request.method == "GET"
         assert request.headers["Authorization"] == "Bearer token-CANARY"
         calls.append(request.url.path)
         payload = json.dumps(replies[request.url.path]).encode()
@@ -92,8 +93,10 @@ directory="{tmp_path}/public"
             x.name: x.read_bytes() for x in (tmp_path / "public").iterdir()
         }
         logs = "".join(capfd.readouterr())
-        assert "CANARY" not in logs and "example.com" not in logs
-        assert '"transferred": 1' in logs and '"transferred": 0' in logs
+        assert "CANARY" not in logs
+        assert "example.com" not in logs
+        assert '"transferred": 1' in logs
+        assert '"transferred": 0' in logs
         print(logs)
     finally:
         os.umask(old)

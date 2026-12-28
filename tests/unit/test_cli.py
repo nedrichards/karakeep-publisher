@@ -65,7 +65,7 @@ directory="{tmp_path}/out"
 
 
 @pytest.mark.parametrize(
-    "old,new",
+    ("old", "new"),
     [
         ("enabled=false", "enabled=1"),
         ("enabled=false", "enabled=false\nunknown=true"),
@@ -124,9 +124,8 @@ def test_cli_boundaries(settings, tmp_path, capfd, monkeypatch):
         assert invoke("generate", "--output", tmp_path / bad) == 2
     assert invoke("generate", "--output", tmp_path / "new") == 0
     assert (tmp_path / "new").stat().st_mode & 0o777 == 0o700
-    assert not list((tmp_path / "data").iterdir()) and not list(
-        (tmp_path / "out").iterdir()
-    )
+    assert not list((tmp_path / "data").iterdir())
+    assert not list((tmp_path / "out").iterdir())
     settings.write_text(settings.read_text().replace("enabled=false", "enabled=true"))
     assert invoke("publish") == invoke("health") == 0
     db = tmp_path / "data/state.sqlite3"
@@ -154,7 +153,8 @@ def test_cli_boundaries(settings, tmp_path, capfd, monkeypatch):
     assert invoke("publish") == 3
     assert invoke("status") == 0
     streams = "".join(capfd.readouterr())
-    assert "CANARY" not in streams and "example.org" not in streams
+    assert "CANARY" not in streams
+    assert "example.org" not in streams
     assert any(
         json.loads(x).get("failure_code") == 3
         for x in streams.splitlines()
@@ -201,7 +201,8 @@ def test_synology_example(settings, tmp_path):
         .replace("REPLACE_WITH_", "fixture")
     )
     c = config.load(settings)
-    assert not c.publication.enabled and isinstance(c.transport, Rsync)
+    assert not c.publication.enabled
+    assert isinstance(c.transport, Rsync)
     doctor.doctor(c, offline=True, probe=False)
     with pytest.raises(ConfigError):
         config.separate(c, pin, settings)
@@ -234,9 +235,9 @@ def test_private_output(tmp_path, settings):
         timeout=10,
         check=False,
     )
-    assert (
-        proc.returncode == 2 and not proc.stdout and b"private terminal" in proc.stderr
-    )
+    assert proc.returncode == 2
+    assert not proc.stdout
+    assert b"private terminal" in proc.stderr
 
 
 @pytest.mark.parametrize(
@@ -337,9 +338,8 @@ deny_paths=["/billing"]
     p = config.load(settings).privacy
     with pytest.raises(TypeError):
         p.allowed_query_keys["example.org"] = ("extra",)
-    assert p.allowed_hosts == ("example.org",) and p.allowed_query_keys == {
-        "example.org": ("v",)
-    }
+    assert p.allowed_hosts == ("example.org",)
+    assert p.allowed_query_keys == {"example.org": ("v",)}
     settings.write_text(initial + privacy.replace("example.org", bad))
     with pytest.raises(ConfigError):
         config.load(settings)

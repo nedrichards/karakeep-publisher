@@ -164,13 +164,13 @@ def test_apache(tmp_path):
             "/feed.json": "application/feed+json",
         }.items():
             status, data, headers = request(path)
-            assert status == 200 and data == (path[1:] or "index.html").encode()
-            assert headers.get_content_type() == ctype and headers["Last-Modified"]
+            assert status == 200
+            assert data == (path[1:] or "index.html").encode()
+            assert headers.get_content_type() == ctype
+            assert headers["Last-Modified"]
             assert request(path, "HEAD")[:2] == (200, b"")
-            assert (
-                headers["ETag"]
-                and request(path, **{"If-None-Match": headers["ETag"]})[0] == 304
-            )
+            assert headers["ETag"]
+            assert request(path, **{"If-None-Match": headers["ETag"]})[0] == 304
         for path in (
             "/.htaccess",
             "/x.cgi",
@@ -197,7 +197,8 @@ def test_sshd_rrsync(tmp_path, monkeypatch):
     port = port_number()
     binary = shutil.which("sshd") or "/usr/sbin/sshd"
     restricted = shutil.which("rrsync")
-    assert restricted and os.geteuid() != 0
+    assert restricted
+    assert os.geteuid() != 0
     user = getpass.getuser()
     leaf = tmp_path / "bookmarks"
     outside = tmp_path / "outside"
@@ -222,9 +223,8 @@ def test_sshd_rrsync(tmp_path, monkeypatch):
     keys.chmod(0o600)
     # StrictModes checks /tmp ancestors. Only the disposable listener uses
     # a private fixture directory instead of a root-managed home.
-    assert (
-        tmp_path.stat().st_uid == os.geteuid() and not tmp_path.stat().st_mode & 0o077
-    )
+    assert tmp_path.stat().st_uid == os.geteuid()
+    assert not tmp_path.stat().st_mode & 0o077
     config = tmp_path / "sshd_config"
     config.write_text(f"""HostKey {tmp_path}/server
 Port {port}
@@ -303,7 +303,8 @@ StrictModes no
         link = tmp_path / "escape"
         link.symlink_to(outside)
         assert sync("-l", link, dest + ":.").returncode == 0
-        assert (leaf / "escape").is_symlink() and not (leaf / "escape").exists()
+        assert (leaf / "escape").is_symlink()
+        assert not (leaf / "escape").exists()
         sync(stage / "feed.xml", dest + ":escape/")
         assert not list(outside.iterdir())
         # Interrupt rate-limited rsync after sshd starts receiving a replacement.

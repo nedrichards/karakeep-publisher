@@ -66,7 +66,8 @@ def main():
         )
         before = time.monotonic()
         result = publish(config, lambda: datetime(2026, 1, 1, tzinfo=UTC))
-        assert pages == 1000 and result["total"] == result["eligible"] == 50000
+        assert pages == 1000
+        assert result["total"] == result["eligible"] == 50000
         assert len(json.loads((root / "out/feed.json").read_bytes())["items"]) == 50
         print(
             json.dumps(

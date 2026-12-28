@@ -53,7 +53,8 @@ def test_pending_retry_with_private_tracking_variant(tmp_path, monkeypatch, cont
     )
 
     def respond(self, request):
-        assert request.method == "GET" and request.url.host == "fixture.invalid"
+        assert request.method == "GET"
+        assert request.url.host == "fixture.invalid"
         payload = json.dumps(replies[request.url.path]).encode()
         return httpx.Response(
             200,
@@ -91,7 +92,8 @@ def test_pending_retry_with_private_tracking_variant(tmp_path, monkeypatch, cont
     assert not state.status(config, now())["pending"]
     for name in FILES:
         raw = (out / name).read_bytes()
-        assert b"example.com/story" not in raw and b"CANARY" not in raw
+        assert b"example.com/story" not in raw
+        assert b"CANARY" not in raw
         assert b"example.org/keep" in raw
     (retained,) = json.loads((out / "feed.json").read_bytes())["items"]
     assert retained in initial
