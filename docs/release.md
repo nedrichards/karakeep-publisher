@@ -8,7 +8,7 @@
 
 Use the [contributor commands](../CONTRIBUTING.md) for local tests. The container smoke harness in [`tests/container/smoke.py`](../tests/container/smoke.py) covers hardening, an isolated 50,000-link synthetic scan and persisted state. Use a disposable Linux runner for the loopback service tests.
 
-For runtime and development dependencies, update the pins and run `uv lock` or use `uv lock --upgrade-package NAME` for a targeted transitive update. The image builder exports hashed runtime requirements directly from `uv.lock`. Use the commands in `build.txt` and `lint.txt` for their separate locks. Keep `uv_build` aligned with `pyproject.toml` and the build-time uv version aligned with CI. Review the Dependabot changes, package hashes and any public suffix data changes before merging.
+For Python dependencies, update the pins in `pyproject.toml` and run `uv lock` or use `uv lock --upgrade-package NAME` for a targeted transitive update. Runtime, development, build and bootstrap tools share `uv.lock`. CI and the image builder install uv from the wheel hashes in the lock. The builder exports hashed build and runtime requirements. Sync the build group and use `uv build --no-build-isolation` to build with the locked backend. Review the Dependabot changes, package hashes and any public suffix data changes before merging.
 
 ## Publish a new image
 

@@ -4,10 +4,14 @@ FROM docker.io/library/python:3.15-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c
 FROM base AS builder
 WORKDIR /build
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
-COPY build.txt ./
-RUN python -m pip install --require-hashes --only-binary=:all: -r build.txt
-COPY pyproject.toml uv.lock ./
-RUN uv export --locked --no-dev --no-emit-project --no-header --quiet -o requirements.txt \
+COPY uv.lock ./
+COPY scripts/bootstrap_uv.py ./bootstrap_uv.py
+RUN python bootstrap_uv.py > /tmp/uv.txt \
+ && python -m pip install --require-hashes --only-binary=:all: -r /tmp/uv.txt
+COPY pyproject.toml ./
+RUN uv export --locked --only-group build --no-emit-project --no-header --quiet -o /tmp/build.txt \
+ && python -m pip install --require-hashes --only-binary=:all: -r /tmp/build.txt \
+ && uv export --locked --no-dev --no-emit-project --no-header --quiet -o requirements.txt \
  && python -m pip download --require-hashes --only-binary=:all: -d /wheelhouse -r requirements.txt
 COPY LICENSE THIRD-PARTY-NOTICES.md ./
 COPY src/ src/

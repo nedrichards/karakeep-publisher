@@ -100,24 +100,44 @@ def test_dependency_update_boundaries():
         assert item["schedule"]["interval"] == "weekly"
         if item["package-ecosystem"] in {"uv", "github-actions"}:
             assert any(group["patterns"] == ["*"] for group in item["groups"].values())
-    backend = project["build-system"]["requires"][0].replace("_", "-")
-    build_pins = Path("build.in").read_text().splitlines()
-    assert backend in build_pins
-    ci = yaml.load(Path(".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
-    uv_setup = next(
-        step
-        for step in ci["jobs"]["verify"]["steps"]
-        if step.get("uses", "").startswith("astral-sh/setup-uv@")
+    assert project["build-system"]["build-backend"] == "uv_build"
+    (backend_requirement,) = project["build-system"]["requires"]
+    backend_bound = re.fullmatch(r"uv_build<(\d+)\.(\d+)", backend_requirement)
+    assert backend_bound
+    groups = project["dependency-groups"]
+    assert len(groups["build"]) == 1
+    assert groups["build"][0].startswith("uv-build==")
+    backend_version = groups["build"][0].split("==")[1]
+    assert tuple(map(int, backend_version.split(".")[:2])) < tuple(
+        map(int, backend_bound.groups())
     )
-    assert f"uv=={uv_setup['with']['version']}" in build_pins
-    for source in ("build", "lint"):
-        for pin in Path(f"{source}.in").read_text().splitlines():
-            assert pin + " \\" in Path(f"{source}.txt").read_text()
+    assert len(groups["bootstrap"]) == 1
+    assert groups["bootstrap"][0].startswith("uv==")
+    assert any(pin.startswith("ruff==") for pin in groups["dev"])
+    assert any(pin.startswith("coverage==") for pin in groups["dev"])
+    lock = tomllib.loads(Path("uv.lock").read_text())
+    versions = {p["name"]: p["version"] for p in lock["package"]}
+    for pin in groups["build"] + groups["bootstrap"]:
+        name, version = pin.split("==")
+        assert versions[name] == version
+    assert not any(
+        Path(name).exists()
+        for name in (
+            "build.in",
+            "build.txt",
+            "lint.in",
+            "lint.txt",
+            "coverage.txt",
+        )
+    )
 
 
 def test_image_exports_runtime_dependencies_from_project_lock():
     dockerfile = Path("Dockerfile").read_text()
-    assert "COPY pyproject.toml uv.lock ./" in dockerfile
+    assert "COPY uv.lock ./" in dockerfile
+    assert "COPY pyproject.toml ./" in dockerfile
+    assert "python bootstrap_uv.py" in dockerfile
+    assert "uv export --locked --only-group build" in dockerfile
     assert "uv export --locked --no-dev --no-emit-project" in dockerfile
     assert "pip download --require-hashes --only-binary=:all:" in dockerfile
     assert not Path("requirements.txt").exists()
