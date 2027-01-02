@@ -1,11 +1,11 @@
 **
 !LICENSE
 !THIRD-PARTY-NOTICES.md
-!requirements.txt
-!build.txt
+!uv.lock
 !pyproject.toml
 !src
 !src/karakeep_publisher
 !src/karakeep_publisher/*.py
 !scripts
 !scripts/check_debian.py
+!scripts/bootstrap_uv.py

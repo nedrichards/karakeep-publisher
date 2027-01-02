@@ -4,13 +4,16 @@ Use a private Linux checkout and synthetic accounts only. Read [AGENTS.md](AGENT
 
 ## Run tests locally
 
-Use a clean Linux checkout with Python 3.15 and uv 0.13.9. Build and install the wheel before running the suite:
+Use a clean Linux checkout with Python 3.15. Bootstrap the locked uv version, then build and install the wheel before running the suite.
 
 ```sh
+python3.15 -m venv .venv-bootstrap
+python3.15 scripts/bootstrap_uv.py > .venv-bootstrap/uv.txt
+.venv-bootstrap/bin/python -m pip install --require-hashes --only-binary=:all: -r .venv-bootstrap/uv.txt
+. .venv-bootstrap/bin/activate
 uv lock --check
-uv sync --frozen --no-install-project --python 3.15
+uv sync --locked --group build --no-install-project --python 3.15
 . .venv/bin/activate
-uv pip install --require-hashes -r build.txt -r lint.txt
 uv build --no-build-isolation
 uv pip install --reinstall --no-deps dist/*.whl
 ruff check .
@@ -29,6 +32,6 @@ python scripts/check_branches.py tests/unit tests/container tests/integration/te
 
 This supplementary trace pairs each explicit if/for/nonconstant while header with entry into its body or fallthrough. It measures source decisions in the main process. It does not count subexpressions, exception edges, comprehensions or child processes. Keep the standard coverage.py branch report in CI. Never count a filtered test as passing.
 
-Dependabot uses one weekly `uv` updater for Python dependencies, including the separate Ruff tool lock. It also checks GitHub Actions and the Docker base image weekly. Regenerate `requirements.txt` from `uv.lock` when runtime packages change; keep the build backend pin aligned across `pyproject.toml`, `build.in` and `build.txt`. Run the documented hash-generation commands for both tool locks and review their changes together.
+Dependabot uses one weekly `uv` updater for runtime, development, build and bootstrap dependencies. It also checks GitHub Actions and the Docker base image weekly. The image builder exports hashed runtime and build requirements from `uv.lock`. Update Python pins in `pyproject.toml` and run `uv lock`. Build with `--no-build-isolation` after syncing the build group so the locked backend is used. Review the build backend's compatibility bound when advancing its minor version.
 
 Before proposing a release, update the [readiness report](RELEASE-READINESS.md). Review adversarial cases, dependency changes, the API contract, rollback, platform inventories and all open blockers. Do not publish through a PR.
