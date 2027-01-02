@@ -524,3 +524,24 @@ def test_window_matches_full_history_across_ties(setup):
     assert [x.id for x in full.chosen] == ["z", "b", "c", "d", "a"]
     assert window.chosen == full.chosen[:2]
     assert window.counts == full.counts == {"held": 0, "window": 2}
+
+
+def test_status_preserves_sanitized_rejection_counts(setup):
+    c, *_ = setup
+    app.publish(c, lambda: NOW)
+    with state.database(c, create=NOW) as db:
+        assert db is not None
+        db.execute(
+            "UPDATE publication SET counts=?",
+            (json.dumps({"unsafe": 2, "unsafe_unknown_query": 2}),),
+        )
+        db.commit()
+    assert state.status(c, NOW)["counts"] == {"unsafe": 2, "unsafe_unknown_query": 2}
+    with state.database(c, create=NOW) as db:
+        assert db is not None
+        db.execute(
+            "UPDATE publication SET counts=?", (json.dumps({"unsafe_CANARY": 1}),)
+        )
+        db.commit()
+    with pytest.raises(StateError):
+        state.status(c, NOW)

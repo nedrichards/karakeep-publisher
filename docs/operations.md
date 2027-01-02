@@ -52,3 +52,20 @@ Use `sudo docker compose logs --tail=50 publisher` and `sudo docker compose exec
 For urgent removal, stop the publisher and have the server administrator remove or safely replace **all three** public files. Clear caches where possible. Subscribers and archives can retain earlier copies. Generate replacement content from a fresh scan rather than restoring an old public feed.
 
 For suspected compromise, disable publishing and revoke the Karakeep API key and the receiver's authorized key. Check the hosts and tailnet, rotate the affected keys, and pin any replacement SSH host key from a trusted source. Review the resulting projection before restarting.
+
+### Understanding unsafe bookmark counts
+
+The status command includes `unsafe` and a breakdown of that count after the next successful scan. Each unsafe bookmark contributes to exactly one reason, using the first rule that rejects it.
+
+| Counter | Meaning |
+|---|---|
+| `unsafe_url_format` | URL is too long, malformed or contains disallowed characters. |
+| `unsafe_host` | Host fails public hostname or configured host rules, or the scheme is unsupported. |
+| `unsafe_authority` | URL authority contains credentials, a disallowed port or a sensitive indicator. |
+| `unsafe_fragment` | Fragment fails the safe anchor rules. |
+| `unsafe_path` | Path fails character, sensitive indicator, traversal or configured deny rules. |
+| `unsafe_query` | Query fields are malformed, repeated or contain sensitive indicators. |
+| `unsafe_unknown_query` | Query key has no explicit allowance for the host. |
+| `unsafe_display` | Scraped title or enabled description contains disallowed control characters. |
+
+These counters contain no URLs, titles, hostnames or parameter values. Private exclusions take precedence. Existing stored status has no breakdown until another successful scan. The counters do not change publication eligibility.

@@ -66,33 +66,41 @@ def _component(value: str, pattern: str) -> str | None:
     return decoded
 
 
-def canonical(raw: str, policy: Privacy) -> tuple[str, str] | None:
+def canonical(
+    raw: str, policy: Privacy, *, reasons: list[str] | None = None
+) -> tuple[str, str] | None:
     """Return the publishable URL and fallback hostname, or veto this item."""
-    if len(raw) > 2048 or not re.fullmatch(r"[\x21-\x7e]+", raw) or "\\" in raw:
+
+    def reject(reason: str) -> tuple[str, str] | None:
+        if reasons is not None:
+            reasons.append(reason)
         return None
+
+    if len(raw) > 2048 or not re.fullmatch(r"[\x21-\x7e]+", raw) or "\\" in raw:
+        return reject("url_format")
     try:
         u = urlsplit(raw)
     except ValueError:
-        return None
+        return reject("url_format")
     host = u.hostname or ""
     if u.scheme not in ("http", "https") or not _public(host, policy):
-        return None
+        return reject("host")
     port = "443" if u.scheme == "https" else "80"
     if u.netloc.lower() not in (host, f"{host}:{port}") or _SECRET.search(
         host.replace(".", "/")
     ):
-        return None
+        return reject("authority")
     if u.fragment and not _component(u.fragment, r"[A-Za-z][A-Za-z0-9_-]{0,30}"):
-        return None
+        return reject("fragment")
     segments = []
     for part in (u.path or "/").split("/"):
         segment = _component(part, r"[a-zA-Z0-9._~-]*")
         if segment is None or segment in (".", ".."):
-            return None
+            return reject("path")
         segments.append(segment)
     path = "/".join(segments)
     if "//" in path or any(p.lower() in path.lower() for p in policy.deny_paths):
-        return None
+        return reject("path")
     keep = {}
     seen = set()
     for pair in u.query.split("&") if u.query else ():
@@ -100,12 +108,12 @@ def canonical(raw: str, policy: Privacy) -> tuple[str, str] | None:
         k = _component(key, r"[A-Za-z0-9_-]{1,40}")
         v = _component(value, r"[A-Za-z0-9._~-]{1,64}")
         if not k or not v or k.lower() in seen:
-            return None
+            return reject("query")
         seen.add(k.lower())
         if re.fullmatch(r"utm_[a-z0-9_-]+|fbclid|gclid|msclkid", k.lower()):
             continue
         if k not in policy.allowed_query_keys.get(host, ()):
-            return None
+            return reject("unknown_query")
         keep[k] = v
     query = "?" + "&".join(f"{k}={v}" for k, v in sorted(keep.items())) if keep else ""
     return f"{u.scheme}://{host}{path}{query}", host

@@ -178,3 +178,21 @@ def test_tracking_flood_preserves_functional_veto():
 @pytest.mark.parametrize("path", ["signin", "sign-in", "sign_in", "pAssPhrase"])
 def test_account_path_variants(path):
     assert canonical(BASE + "/" + path, Privacy()) is None
+
+
+@pytest.mark.parametrize(
+    ("url", "reason"),
+    [
+        ("not a url", "url_format"),
+        ("https://localhost/", "host"),
+        ("https://user@example.org/", "authority"),
+        ("https://example.org/#/private", "fragment"),
+        ("https://example.org/account", "path"),
+        ("https://example.org/?token=abc", "query"),
+        ("https://example.org/?id=123", "unknown_query"),
+    ],
+)
+def test_sanitized_rejection_reason(url, reason):
+    reasons = []
+    assert canonical(url, Privacy(), reasons=reasons) is None
+    assert reasons == [reason]

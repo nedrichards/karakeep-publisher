@@ -16,7 +16,7 @@ from pathlib import Path
 from uuid import UUID
 
 from .config import trusted
-from .models import FILES, Busy, Config, Local, StateError
+from .models import FILES, UNSAFE_REASONS, Busy, Config, Local, StateError
 
 VERSION = 2
 BASE = """CREATE TABLE publication (
@@ -299,7 +299,7 @@ def status(c: Config, now: datetime) -> dict[str, object]:
             "duplicate",
             "held",
             "window",
-        }
+        } | {f"unsafe_{reason}" for reason in UNSAFE_REASONS}
         if type(counts) is not dict or any(
             k not in allowed or type(v) is not int for k, v in counts.items()
         ):

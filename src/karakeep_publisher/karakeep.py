@@ -19,7 +19,7 @@ from typing import Any, Never
 import httpx
 
 from .config import read_token
-from .models import ApiError, Candidate, Config, Karakeep, Selection
+from .models import UNSAFE_REASONS, ApiError, Candidate, Config, Karakeep, Selection
 from .policy import canonical, display, veto_only
 
 type Object = dict[str, Any]
@@ -270,6 +270,7 @@ class _Record:
     category: str
     url: str | None = None
     link: Candidate | None = None
+    reason: str | None = None
 
 
 class _Pass:
@@ -331,12 +332,14 @@ class _Pass:
             digest = _digest(
                 (inputs, raw, content.get("title"), content.get("description"))
             )
-            clean = canonical(raw, self.c.privacy)
+            reasons: list[str] = []
+            clean = canonical(raw, self.c.privacy, reasons=reasons)
             if not clean:
                 return _Record(
                     digest,
                     "private" if private else "unsafe",
                     veto_only(raw, self.c.privacy),
+                    reason=reasons[0] if not private else None,
                 )
             url, host = clean
             if private:
@@ -348,7 +351,7 @@ class _Pass:
                 else ""
             )
             if title is None or desc is None:
-                return _Record(digest, "unsafe", url)
+                return _Record(digest, "unsafe", url, reason="display")
             return _Record(
                 digest,
                 "eligible",
@@ -402,10 +405,15 @@ def _select(records: dict[str, _Record]) -> Selection:
         "eligible": 0,
     }
     links: dict[str, Candidate] = {}
+    counts.update({f"unsafe_{reason}": 0 for reason in sorted(UNSAFE_REASONS)})
     for r in records.values():
         link = r.link
         if r.category == "private" or not link:
             counts[r.category] += 1
+            if r.category == "unsafe":
+                if r.reason not in UNSAFE_REASONS:
+                    _fail()
+                counts[f"unsafe_{r.reason}"] += 1
         elif link.url in blocked:
             counts["private"] += 1
         else:

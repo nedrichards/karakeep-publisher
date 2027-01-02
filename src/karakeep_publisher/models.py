@@ -3,6 +3,20 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+UNSAFE_REASONS = frozenset(
+    {
+        "url_format",
+        "host",
+        "authority",
+        "fragment",
+        "path",
+        "query",
+        "unknown_query",
+        "display",
+    }
+)
+
+
 FILES = ("feed.xml", "feed.json", "index.html")
 MAX_FILE = 8 * 1024**2
 
