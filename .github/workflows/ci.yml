@@ -37,12 +37,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y apache2-bin openssh-server openssh-client rsync
           sudo install -d -m 0755 /run/sshd
-      - name: Check lockfiles, lint, build, install and test the wheel
+      - name: Check lockfile and prepare audit inputs
         run: |
           uv lock --check
-          uv export --frozen --no-dev --no-emit-project -o requirements.txt
-          git diff --exit-code -- requirements.txt
-          uv export --frozen --no-emit-project -o audit.txt
+          uv export --frozen --no-emit-project --quiet -o audit.txt
+      - name: Lint, build and install the wheel
+        run: |
           uv sync --frozen --no-install-project --python 3.15
           source .venv/bin/activate
           uv pip install --require-hashes -r build.txt -r lint.txt -r coverage.txt
@@ -53,9 +53,11 @@ jobs:
           uv pip install --no-deps dist/*.whl
           uv pip check
           karakeep-publisher --version
-          python -m coverage run -m pytest tests/unit tests/integration tests/container
+      - name: Test the installed wheel
+        id: tests
+        run: .venv/bin/python -m coverage run -m pytest tests/unit tests/integration tests/container
       - name: Report branch coverage, including failed test runs
-        if: always()
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         run: |
           .venv/bin/python -m coverage report
           .venv/bin/python -m coverage json -o "$RUNNER_TEMP/coverage.json"

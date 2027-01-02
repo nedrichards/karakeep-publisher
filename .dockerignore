@@ -1,7 +1,7 @@
 **
 !LICENSE
 !THIRD-PARTY-NOTICES.md
-!requirements.txt
+!uv.lock
 !build.txt
 !pyproject.toml
 !src

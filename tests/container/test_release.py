@@ -101,10 +101,26 @@ def test_dependency_update_boundaries():
         if item["package-ecosystem"] in {"uv", "github-actions"}:
             assert any(group["patterns"] == ["*"] for group in item["groups"].values())
     backend = project["build-system"]["requires"][0].replace("_", "-")
-    assert Path("build.in").read_text().strip() == backend
+    build_pins = Path("build.in").read_text().splitlines()
+    assert backend in build_pins
+    ci = yaml.load(Path(".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
+    uv_setup = next(
+        step
+        for step in ci["jobs"]["verify"]["steps"]
+        if step.get("uses", "").startswith("astral-sh/setup-uv@")
+    )
+    assert f"uv=={uv_setup['with']['version']}" in build_pins
     for source in ("build", "lint"):
-        pin = Path(f"{source}.in").read_text().strip()
-        assert pin + " \\" in Path(f"{source}.txt").read_text()
+        for pin in Path(f"{source}.in").read_text().splitlines():
+            assert pin + " \\" in Path(f"{source}.txt").read_text()
+
+
+def test_image_exports_runtime_dependencies_from_project_lock():
+    dockerfile = Path("Dockerfile").read_text()
+    assert "COPY pyproject.toml uv.lock ./" in dockerfile
+    assert "uv export --locked --no-dev --no-emit-project" in dockerfile
+    assert "pip download --require-hashes --only-binary=:all:" in dockerfile
+    assert not Path("requirements.txt").exists()
 
 
 @pytest.mark.parametrize("existing", ["1.0.0", "2.0.0", "0.9.9"])
