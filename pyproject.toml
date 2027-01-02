@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 [build-system]
-requires = ["uv_build<0.14"]
+requires = ["uv_build<0.15"]
 build-backend = "uv_build"
 
 [project]
@@ -23,9 +23,9 @@ Repository = "https://github.com/nedrichards/karakeep-publisher"
 karakeep-publisher = "karakeep_publisher.cli:main"
 
 [dependency-groups]
-dev = ["mypy==2.5.0", "pytest==9.2.0", "PyYAML==6.0.5", "ruff==0.17.8", "coverage==7.15.4"]
-build = ["uv-build==0.13.16"]
-bootstrap = ["uv==0.13.9"]
+dev = ["mypy==2.5.0", "pytest==9.2.0", "PyYAML==6.0.5", "ruff==0.17.8", "coverage==7.18.1"]
+build = ["uv-build==0.14.0"]
+bootstrap = ["uv==0.14.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
